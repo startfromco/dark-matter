@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import type { ActivityRetention } from "@dark-matter/contracts";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityTimeline, ExportActivityButton, useActivity } from "@/components/activity-view";
-import { Page } from "@/components/page";
-import { PageHead } from "@/components/page-head";
+import { SettingsRow } from "@/components/settings/general-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -14,19 +13,13 @@ import {
   activityClients,
   clientLabel,
   knownActions,
-  parseActivitySearch,
   toActivityFilter,
 } from "@/lib/activity";
 import { tildify } from "@/lib/paths";
 import { useTRPC } from "@/lib/trpc";
 
-export const Route = createFileRoute("/computer/activity")({
-  validateSearch: parseActivitySearch,
-  component: Activity,
-});
-
 /** A change to the filters; `undefined` clears one. */
-type SearchPatch = { [K in keyof ActivitySearch]?: ActivitySearch[K] | undefined };
+export type SearchPatch = { [K in keyof ActivitySearch]?: ActivitySearch[K] | undefined };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -152,31 +145,81 @@ function Filters({ search, set }: { search: ActivitySearch; set: (patch: SearchP
   );
 }
 
-function Activity() {
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
+const retentionOptions: { value: ActivityRetention; label: string }[] = [
+  { value: 7, label: "7 days" },
+  { value: 30, label: "30 days" },
+  { value: 90, label: "90 days" },
+  { value: 365, label: "365 days" },
+  { value: "forever", label: "Forever" },
+];
+
+/** "Keep Activity for": saved the moment it changes, as Appearance is. */
+function RetentionRow() {
+  const trpc = useTRPC();
+  const saved = useQuery(trpc.settings.get.queryOptions()).data?.preferences.activityRetention;
+  const save = useMutation(trpc.settings.updatePreferences.mutationOptions());
+  const retention = save.isPending ? save.variables.activityRetention : saved;
+  if (retention === undefined) return null;
+  return (
+    <section className="rounded-xl border">
+      <SettingsRow
+        label="Keep Activity for"
+        htmlFor="activity-retention"
+        hint={save.error ? save.error.message : "Older Activity Log days are deleted."}
+      >
+        <Select
+          id="activity-retention"
+          className="w-32"
+          value={String(retention)}
+          onChange={(event) =>
+            save.mutate({
+              activityRetention: (event.target.value === "forever"
+                ? "forever"
+                : Number(event.target.value)) as ActivityRetention,
+            })
+          }
+        >
+          {retentionOptions.map((option) => (
+            <option key={option.label} value={String(option.value)}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </SettingsRow>
+    </section>
+  );
+}
+
+/**
+ * Settings › Activity: the Activity Log's retention, then the whole timeline
+ * with its filters and export. The filters are `search`, changed through `onSearch`.
+ */
+export function ActivitySettings({
+  search,
+  onSearch,
+}: {
+  search: ActivitySearch;
+  onSearch: (patch: SearchPatch) => void;
+}) {
   const filter = toActivityFilter(search);
   const activity = useActivity(filter);
   const entries = activity.data?.entries ?? [];
   const failures = entries.filter((entry) => entry.result === "error").length;
   const filtered = Object.keys(search).length > 0;
-  const set = useCallback(
-    (patch: SearchPatch) =>
-      navigate({ search: (current) => parseActivitySearch({ ...current, ...patch }), replace: true }),
-    [navigate],
-  );
 
   return (
-    <Page className="h-full gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <PageHead
-          title="Activity"
-          summary={`${entries.length} ${filtered ? "matching " : ""}${entries.length === 1 ? "entry" : "entries"} · ${plural(failures, "failure")}`}
-          status="Everything Dark Matter did, and which client asked for it"
-        />
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
+      <RetentionRow />
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p data-testid="activity-summary" className="font-medium text-body">
+            {`${entries.length} ${filtered ? "matching " : ""}${entries.length === 1 ? "entry" : "entries"} · ${plural(failures, "failure")}`}
+          </p>
+          <p className="text-muted-foreground text-meta">Everything Dark Matter did, and which client asked for it</p>
+        </div>
         {entries.length > 0 && <ExportActivityButton filter={filter} name="dark-matter-activity" />}
       </div>
-      <Filters search={search} set={set} />
+      <Filters search={search} set={onSearch} />
       {activity.isPending ? null : entries.length === 0 ? (
         <section
           data-testid="activity-empty"
@@ -191,8 +234,8 @@ function Activity() {
           </p>
         </section>
       ) : (
-        <ActivityTimeline entries={entries} className="flex-1" />
+        <ActivityTimeline entries={entries} className="min-h-40 flex-1" />
       )}
-    </Page>
+    </div>
   );
 }

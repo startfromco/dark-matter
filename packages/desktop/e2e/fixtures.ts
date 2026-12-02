@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CoreFile } from "@dark-matter/contracts";
-import { _electron, test as base, type ElectronApplication, expect } from "@playwright/test";
+import { _electron, test as base, type ElectronApplication, expect, type Page } from "@playwright/test";
 import electronBinary from "electron";
 
 /** This process's env without the Agents' own location overrides, so a test never finds the developer's real config. */
@@ -26,6 +26,15 @@ export interface FixtureHome {
 /** `settings.json` as the core last saved it, or null while there's none. */
 export const savedSettings = (fixtureHome: FixtureHome) =>
   readFile(join(fixtureHome.libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null);
+
+/** Opens the Settings window from the sidebar's gear and picks its Agents section; returns the window. */
+export const openAgentsSettings = async (window: Page) => {
+  await window.getByTestId("sidebar").getByRole("link", { name: "Settings" }).click();
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Agents" }).click();
+  await expect(settings.getByTestId("agents-settings")).toBeVisible();
+  return settings;
+};
 
 export const isAlive = (pid: number) => {
   try {

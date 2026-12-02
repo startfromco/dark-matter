@@ -1,4 +1,5 @@
 import type { ActivityClient, ActivityEntry, ActivityFilter, ActivitySubject } from "@dark-matter/contracts";
+import { settingsLink } from "@/lib/settings";
 
 /** Human labels for Activity Log actions; unknown actions show as recorded. */
 const actionLabels: Record<string, string> = {
@@ -69,7 +70,7 @@ const actionLabels: Record<string, string> = {
 
 export const actionLabel = (action: string) => actionLabels[action] ?? action;
 
-/** The actions the Activity screen's action filter offers. */
+/** The actions the Activity section's action filter offers. */
 export const knownActions = Object.keys(actionLabels);
 
 const clientLabels: Record<ActivityEntry["client"], string> = {
@@ -115,7 +116,7 @@ export const groupByDay = (entries: ActivityEntry[], now: Date) => {
 };
 
 /**
- * The Activity screen's filters as they sit in the URL, so other pages can
+ * The Activity section's filters as they sit in the URL (under `activity`), so other pages can
  * link to a filtered view. Dates are local calendar days, `YYYY-MM-DD`.
  */
 export interface ActivitySearch {
@@ -178,7 +179,7 @@ export const subjectLink = (subject: ActivitySubject) => {
     case "finding":
       return { to: "/inbox" } as const;
     case "settings":
-      return { to: "/settings" } as const;
+      return settingsLink("general");
     case "collection":
       return { to: "/collection", search: { name: subject.id } } as const;
     default:

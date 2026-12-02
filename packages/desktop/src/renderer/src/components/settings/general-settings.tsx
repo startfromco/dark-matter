@@ -1,28 +1,10 @@
-import type { ActivityRetention, Preferences, PreferencesPatch, Theme } from "@dark-matter/contracts";
+import type { Preferences, PreferencesPatch, Theme } from "@dark-matter/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AgentsSettings } from "@/components/agents-settings";
-import { GitHubSettings } from "@/components/github-settings";
-import { OwnedFileProblems } from "@/components/owned-file-problems";
-import { Page } from "@/components/page";
-import { PageHead } from "@/components/page-head";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { tildify } from "@/lib/paths";
 import { applyTheme } from "@/lib/theme";
 import { useTRPC } from "@/lib/trpc";
-
-export const Route = createFileRoute("/settings")({ component: Settings });
-
-const retentionOptions: { value: ActivityRetention; label: string }[] = [
-  { value: 7, label: "7 days" },
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
-  { value: 365, label: "365 days" },
-  { value: "forever", label: "Forever" },
-];
 
 const themeOptions: { value: Theme; label: string }[] = [
   { value: "dark", label: "Dark" },
@@ -30,20 +12,23 @@ const themeOptions: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
-/** Preferences saved the moment they change, outside this form's Save (as are Adopt Permissions and the Guard). */
-type SelfSavingPreference = "theme" | "sidebarWidth";
+/**
+ * Preferences saved the moment they change, outside this form's Save (as are
+ * Adopt Permissions and the Guard). "Keep Activity for" lives in the Activity section.
+ */
+type SelfSavingPreference = "theme" | "sidebarWidth" | "activityRetention";
 
 /** The preferences this form edits and saves together. */
 type FormPreferences = Required<Omit<PreferencesPatch, SelfSavingPreference>>;
 
-const formPreferences = ({
+const formPreferences = ({ scheduledScanTime, startAtLogin, trashRetentionDays }: Preferences): FormPreferences => ({
   scheduledScanTime,
   startAtLogin,
   trashRetentionDays,
-  activityRetention,
-}: Preferences): FormPreferences => ({ scheduledScanTime, startAtLogin, trashRetentionDays, activityRetention });
+});
 
-function Row({
+/** One preference in a bordered group: its label and hint on the left, its control on the right. */
+export function SettingsRow({
   label,
   htmlFor,
   hint,
@@ -123,11 +108,11 @@ function ThemeRow() {
   );
 }
 
-function Settings() {
+/** Settings › General: Appearance, then the Scheduled Scan time and Start at login, saved together. */
+export function GeneralSettings() {
   const trpc = useTRPC();
   const settings = useQuery(trpc.settings.get.queryOptions());
   const problems = useQuery(trpc.ownedFiles.problems.queryOptions());
-  const info = useQuery(trpc.core.info.queryOptions());
   const nextScan = useQuery(trpc.scheduler.status.queryOptions()).data?.nextRunAt;
   const save = useMutation(trpc.settings.updatePreferences.mutationOptions());
   const preferences = settings.data?.preferences;
@@ -143,13 +128,7 @@ function Settings() {
   const update = (patch: PreferencesPatch) => setDraft((current) => current && { ...current, ...patch });
 
   return (
-    <Page>
-      <PageHead
-        title="Settings"
-        summary="Preferences for this computer"
-        {...(info.data && { status: `Saved in ${tildify(info.data.libraryHome)}/settings.json` })}
-      />
-      <OwnedFileProblems />
+    <>
       <section className="rounded-xl border">
         <ThemeRow />
       </section>
@@ -162,7 +141,7 @@ function Settings() {
           }}
         >
           <section className="divide-y rounded-xl border">
-            <Row
+            <SettingsRow
               label="Scheduled Scan time"
               htmlFor="scheduled-scan-time"
               hint={`A Scan runs every day at this time, or as soon as the computer wakes if it was asleep.${
@@ -178,8 +157,8 @@ function Settings() {
                 value={draft.scheduledScanTime}
                 onChange={(event) => update({ scheduledScanTime: event.target.value })}
               />
-            </Row>
-            <Row
+            </SettingsRow>
+            <SettingsRow
               label="Start at login"
               htmlFor="start-at-login"
               hint="Dark Matter stays in the menu bar so the Scheduled Scan keeps running."
@@ -191,27 +170,7 @@ function Settings() {
                 checked={draft.startAtLogin}
                 onChange={(event) => update({ startAtLogin: event.target.checked })}
               />
-            </Row>
-            <Row label="Keep Activity for" htmlFor="activity-retention" hint="Older Activity Log days are deleted.">
-              <Select
-                id="activity-retention"
-                className="w-32"
-                value={String(draft.activityRetention)}
-                onChange={(event) =>
-                  update({
-                    activityRetention: (event.target.value === "forever"
-                      ? "forever"
-                      : Number(event.target.value)) as ActivityRetention,
-                  })
-                }
-              >
-                {retentionOptions.map((option) => (
-                  <option key={option.label} value={String(option.value)}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </Row>
+            </SettingsRow>
           </section>
           <div className="flex items-center justify-end gap-3">
             {save.error && <p className="text-muted-foreground text-meta">{save.error.message}</p>}
@@ -221,8 +180,6 @@ function Settings() {
           </div>
         </form>
       )}
-      <AgentsSettings />
-      <GitHubSettings />
-    </Page>
+    </>
   );
 }

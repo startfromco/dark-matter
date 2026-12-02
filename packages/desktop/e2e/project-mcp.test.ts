@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "./fixtures";
+import { expect, openAgentsSettings, test } from "./fixtures";
 
 const readOrNull = (path: string) => readFile(path, "utf8").catch(() => null);
 
@@ -81,12 +81,11 @@ test("untracked Project MCP entries are ticked to Adopt as Personal, read-only w
   await expect(entry("notes").getByTestId("read-only-reason")).toContainText("Agent Config Guard is on");
   await expect(window.getByRole("button", { name: "Adopt ticked as Personal" })).toBeDisabled();
 
-  await sidebar.getByRole("link", { name: "Settings" }).click();
-  const settings = window.getByTestId("agents-settings");
+  const settings = (await openAgentsSettings(window)).getByTestId("agents-settings");
   await settings.getByRole("switch", { name: "Never edit Agent config files" }).click();
   await settings.getByRole("switch", { name: "Allow moving MCP Servers from Cursor" }).click();
   await expect(settings.getByRole("switch", { name: "Allow moving MCP Servers from Cursor" })).toBeChecked();
-  await sidebar.getByTestId("sidebar-project").click();
+  await window.keyboard.press("Escape");
 
   // Now they can be ticked, but nothing is pre-selected; only what's ticked moves.
   for (const name of ["notes", "todo"]) {

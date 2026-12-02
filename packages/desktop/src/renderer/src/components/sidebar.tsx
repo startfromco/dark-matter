@@ -1,9 +1,10 @@
 import type { SidebarWidth } from "@dark-matter/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { Boxes, ChevronRight, FolderGit2, Search, Settings, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { relativeTime, useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,6 @@ const builtPaths = new Set([
   "/library/updates",
   "/library/trash",
   "/computer/agents",
-  "/computer/activity",
   "/computer/mcp-servers",
   "/projects/suggested",
   "/get/github",
@@ -89,6 +89,7 @@ export function Sidebar({
   const { scanning, lastScanAt } = useScan();
   const now = useNow();
   const [filter, setFilter] = useState("");
+  const settingsOpen = useSearch({ strict: false, select: (search) => search.settings !== undefined });
 
   const skillCount = library.data?.skills.length;
   const counts: Record<string, number | undefined> = {
@@ -260,15 +261,19 @@ export function Sidebar({
           {connected && nextScan && ` · next ${localClockTime(nextScan)}`}
         </span>
         <Link
-          to="/settings"
+          {...settingsLink("general")}
           aria-label="Settings"
-          className="no-drag relative ml-auto shrink-0 rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground"
-          activeProps={{ className: "bg-sidebar-accent text-foreground" }}
+          className={cn(
+            "no-drag relative ml-auto shrink-0 rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground",
+            settingsOpen && "bg-sidebar-accent text-foreground",
+          )}
         >
           <Settings className="size-4" />
           {/* An owned file is holding an invalid hand edit: Settings explains it. */}
           {(problems.data?.length ?? 0) > 0 && (
-            <StatusDot tone="warning" className="absolute top-0.5 right-0.5 size-1.5" />
+            <span data-testid="settings-warning" className="absolute top-0.5 right-0.5 flex">
+              <StatusDot tone="warning" className="size-1.5" />
+            </span>
           )}
         </Link>
       </footer>

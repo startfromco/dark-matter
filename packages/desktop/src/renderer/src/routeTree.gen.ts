@@ -17,9 +17,7 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as NamespaceRouteImport } from './routes/namespace'
 import { Route as ProjectRouteImport } from './routes/project'
-import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SkillRouteImport } from './routes/skill'
-import { Route as ComputerActivityRouteImport } from './routes/computer/activity'
 import { Route as ComputerAgentsRouteImport } from './routes/computer/agents'
 import { Route as ComputerMcpServersRouteImport } from './routes/computer/mcp-servers'
 import { Route as GetGithubRouteImport } from './routes/get/github'
@@ -70,19 +68,9 @@ const ProjectRoute = ProjectRouteImport.update({
   path: '/project',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SkillRoute = SkillRouteImport.update({
   id: '/skill',
   path: '/skill',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ComputerActivityRoute = ComputerActivityRouteImport.update({
-  id: '/computer/activity',
-  path: '/computer/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComputerAgentsRoute = ComputerAgentsRouteImport.update({
@@ -140,9 +128,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/namespace': typeof NamespaceRoute
   '/project': typeof ProjectRoute
-  '/settings': typeof SettingsRoute
   '/skill': typeof SkillRoute
-  '/computer/activity': typeof ComputerActivityRoute
   '/computer/agents': typeof ComputerAgentsRoute
   '/computer/mcp-servers': typeof ComputerMcpServersRoute
   '/get/github': typeof GetGithubRoute
@@ -162,9 +148,7 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/namespace': typeof NamespaceRoute
   '/project': typeof ProjectRoute
-  '/settings': typeof SettingsRoute
   '/skill': typeof SkillRoute
-  '/computer/activity': typeof ComputerActivityRoute
   '/computer/agents': typeof ComputerAgentsRoute
   '/computer/mcp-servers': typeof ComputerMcpServersRoute
   '/get/github': typeof GetGithubRoute
@@ -185,9 +169,7 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/namespace': typeof NamespaceRoute
   '/project': typeof ProjectRoute
-  '/settings': typeof SettingsRoute
   '/skill': typeof SkillRoute
-  '/computer/activity': typeof ComputerActivityRoute
   '/computer/agents': typeof ComputerAgentsRoute
   '/computer/mcp-servers': typeof ComputerMcpServersRoute
   '/get/github': typeof GetGithubRoute
@@ -209,9 +191,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/namespace'
     | '/project'
-    | '/settings'
     | '/skill'
-    | '/computer/activity'
     | '/computer/agents'
     | '/computer/mcp-servers'
     | '/get/github'
@@ -231,9 +211,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/namespace'
     | '/project'
-    | '/settings'
     | '/skill'
-    | '/computer/activity'
     | '/computer/agents'
     | '/computer/mcp-servers'
     | '/get/github'
@@ -253,9 +231,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/namespace'
     | '/project'
-    | '/settings'
     | '/skill'
-    | '/computer/activity'
     | '/computer/agents'
     | '/computer/mcp-servers'
     | '/get/github'
@@ -276,9 +252,7 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   NamespaceRoute: typeof NamespaceRoute
   ProjectRoute: typeof ProjectRoute
-  SettingsRoute: typeof SettingsRoute
   SkillRoute: typeof SkillRoute
-  ComputerActivityRoute: typeof ComputerActivityRoute
   ComputerAgentsRoute: typeof ComputerAgentsRoute
   ComputerMcpServersRoute: typeof ComputerMcpServersRoute
   GetGithubRoute: typeof GetGithubRoute
@@ -348,25 +322,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/skill': {
       id: '/skill'
       path: '/skill'
       fullPath: '/skill'
       preLoaderRoute: typeof SkillRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/computer/activity': {
-      id: '/computer/activity'
-      path: '/computer/activity'
-      fullPath: '/computer/activity'
-      preLoaderRoute: typeof ComputerActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/computer/agents': {
@@ -444,9 +404,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   NamespaceRoute: NamespaceRoute,
   ProjectRoute: ProjectRoute,
-  SettingsRoute: SettingsRoute,
   SkillRoute: SkillRoute,
-  ComputerActivityRoute: ComputerActivityRoute,
   ComputerAgentsRoute: ComputerAgentsRoute,
   ComputerMcpServersRoute: ComputerMcpServersRoute,
   GetGithubRoute: GetGithubRoute,

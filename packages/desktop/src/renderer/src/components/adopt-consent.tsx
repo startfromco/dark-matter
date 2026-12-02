@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { useState } from "react";
+import { settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 
 /**
@@ -96,7 +97,7 @@ export function ConsentError({
       {tag && consentTags.has(tag) && (
         <>
           {" "}
-          <Link to="/settings" className="underline">
+          <Link {...settingsLink("agents")} className="underline">
             Open Settings
           </Link>
         </>

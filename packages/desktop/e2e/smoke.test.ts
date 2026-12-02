@@ -7,7 +7,7 @@ test("launches, starts a core and shows the empty Library", async ({ launchApp, 
   await expect(window.getByTestId("library-empty")).toBeVisible();
   await expect(window.getByRole("heading", { name: "All Skills" })).toBeVisible();
   await expect(window.getByTestId("core-status")).toHaveText("Not scanned yet");
-  for (const section of ["Inbox", "All Skills", "Favourites", "Collections", "skills.sh", "Agents", "Activity"]) {
+  for (const section of ["Inbox", "All Skills", "Favourites", "Collections", "skills.sh", "Agents"]) {
     await expect(window.getByTestId("sidebar").getByText(section, { exact: true })).toBeVisible();
   }
 

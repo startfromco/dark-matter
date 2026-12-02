@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "./fixtures";
+import { expect, openAgentsSettings, test } from "./fixtures";
 
 const savedPreferences = (libraryHome: string) =>
   readFile(join(libraryHome, "settings.json"), "utf8").then(
@@ -15,9 +15,7 @@ test("Settings › Agents shows the safe defaults and saves Adopt Permissions an
   const app = await launchApp();
   const window = await app.firstWindow();
   await expect(window.getByTestId("library-empty")).toBeVisible();
-  await window.getByRole("link", { name: "Settings" }).click();
-
-  const section = window.getByTestId("agents-settings");
+  const section = (await openAgentsSettings(window)).getByTestId("agents-settings");
   await expect(section.getByRole("heading", { name: "Agents" })).toBeVisible();
 
   // Defaults (ADR-0007): .agents may move Skills and has no MCP switch; the others are off; the Guard is on.
@@ -66,18 +64,19 @@ test("saving the other preferences keeps the Adopt Permissions", async ({ launch
   const app = await launchApp();
   const window = await app.firstWindow();
   await expect(window.getByTestId("library-empty")).toBeVisible();
-  await window.getByRole("link", { name: "Settings" }).click();
-
-  const section = window.getByTestId("agents-settings");
+  const section = (await openAgentsSettings(window)).getByTestId("agents-settings");
   await section.getByRole("switch", { name: "Allow moving Skills from Cursor" }).click();
   await expect
     .poll(() => savedPreferences(fixtureHome.libraryHome))
     .toMatchObject({ adoptPermissions: { cursor: { skills: true } } });
 
-  await window.getByLabel("Scheduled Scan time").fill("07:30");
-  await window.getByRole("button", { name: "Save" }).click();
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "General" }).click();
+  await settings.getByLabel("Scheduled Scan time").fill("07:30");
+  await settings.getByRole("button", { name: "Save" }).click();
   await expect
     .poll(() => savedPreferences(fixtureHome.libraryHome))
     .toMatchObject({ scheduledScanTime: "07:30", adoptPermissions: { cursor: { skills: true } } });
+  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Agents" }).click();
   await expect(section.getByRole("switch", { name: "Allow moving Skills from Cursor" })).toBeChecked();
 });

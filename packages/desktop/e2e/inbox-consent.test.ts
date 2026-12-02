@@ -1,6 +1,6 @@
 import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { expect, test } from "./fixtures";
+import { expect, openAgentsSettings, savedSettings, test } from "./fixtures";
 
 const write = async (path: string, text: string) => {
   await mkdir(dirname(path), { recursive: true });
@@ -63,13 +63,31 @@ test("the Inbox pre-selects nothing, Adopts only what you tick, and shows why th
   expect(await exists(join(home, ".claude/skills/pdf"))).toBe(true);
   await expect(row("notes").getByRole("checkbox", { name: "notes" })).not.toBeChecked();
 
-  // Allowing Claude Code in Settings makes pdf tickable, still unticked.
-  await window.getByRole("link", { name: "Settings" }).click();
+  // Allowing Claude Code in Settings › Agents makes pdf tickable, still unticked.
+  await openAgentsSettings(window);
   await window.getByRole("switch", { name: "Allow moving Skills from Claude Code" }).click();
-  await window.getByTestId("sidebar").getByRole("link", { name: /Inbox/ }).click();
+  await window.keyboard.press("Escape");
   await expect(row("pdf").getByRole("checkbox", { name: "pdf" })).toBeEnabled();
   await expect(row("pdf").getByRole("checkbox", { name: "pdf" })).not.toBeChecked();
   await expect(row("pdf").getByTestId("read-only-reason")).toHaveCount(0);
+
+  // Its Adopt Permission goes off by hand while the plan is open: the refusal links to Settings › Agents.
+  await row("pdf").getByRole("checkbox", { name: "pdf" }).check();
+  await window.getByTestId("inbox-skills-actions").getByRole("button", { name: "Adopt 1 ticked" }).click();
+  await expect(window.getByRole("dialog", { name: "Adopt 1 Skill" })).toContainText("pdf");
+  const saved = await savedSettings(fixtureHome);
+  saved.preferences.adoptPermissions["claude-code"].skills = false;
+  await writeFile(join(libraryHome, "settings.json"), JSON.stringify(saved));
+  // Once the core has read the edit, the Inbox (under the plan) shows pdf read-only again.
+  await expect(row("pdf").getByTestId("read-only-reason")).toBeAttached();
+  await window
+    .getByRole("dialog", { name: "Adopt 1 Skill" })
+    .getByRole("button", { name: "Adopt", exact: true })
+    .click();
+  await window.getByTestId("consent-error").getByRole("link", { name: "Open Settings" }).click();
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  await expect(settings.getByTestId("settings-breadcrumb")).toHaveText(/Settings\s*\/\s*Agents/);
+  await expect(settings.getByRole("switch", { name: "Allow moving Skills from Claude Code" })).not.toBeChecked();
 });
 
 test("Agent-managed off switches are disabled with the reason while the Agent Config Guard is on", async ({
@@ -101,9 +119,9 @@ test("Agent-managed off switches are disabled with the reason while the Agent Co
   await expect(figma.getByTestId("guarded-reason")).toContainText("Agent Config Guard is on");
 
   // Turning the Guard off in Settings enables them.
-  await window.getByRole("link", { name: "Settings" }).click();
+  await openAgentsSettings(window);
   await window.getByRole("switch", { name: "Never edit Agent config files" }).click();
-  await window.getByTestId("sidebar").getByRole("link", { name: /Inbox/ }).click();
+  await window.keyboard.press("Escape");
   await expect(managedSkill.getByRole("button", { name: "Turn off everywhere" })).toBeEnabled();
   await expect(managedSkill.getByTestId("guarded-reason")).toHaveCount(0);
   await expect(figma.getByRole("button", { name: "Turn off plugin everywhere" })).toBeEnabled();

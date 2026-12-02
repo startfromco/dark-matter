@@ -3,12 +3,22 @@ import { join } from "node:path";
 import type { ActivityEntry } from "@dark-matter/contracts";
 import { expect, test } from "./fixtures";
 
-test("filters, searches and expands the Activity timeline, and links to a Project's own Activity", async ({
+test("filters, searches, expands and exports Activity in Settings, and links to and from a Project and a Skill", async ({
   launchApp,
   fixtureHome,
 }) => {
   const site = join(fixtureHome.home, "code", "site");
   await mkdir(site, { recursive: true });
+  const docx = join(fixtureHome.libraryHome, "skills/local/docx");
+  await mkdir(docx, { recursive: true });
+  await writeFile(join(docx, "SKILL.md"), '---\nname: "docx"\ndescription: "Work with Word files"\n---\n');
+  await writeFile(
+    join(fixtureHome.libraryHome, "library-lock.json"),
+    JSON.stringify({
+      version: 1,
+      skills: { "local/docx": { source: "local", sourceType: "local", computedHash: "0" } },
+    }),
+  );
   await mkdir(join(fixtureHome.libraryHome, "activity"), { recursive: true });
   await writeFile(
     join(fixtureHome.libraryHome, "projects.json"),
@@ -60,8 +70,15 @@ test("filters, searches and expands the Activity timeline, and links to a Projec
 
   const app = await launchApp();
   const window = await app.firstWindow();
-  await window.getByTestId("sidebar").getByRole("link", { name: "Activity" }).click();
-  const rows = window.getByTestId("activity-entry");
+  // Activity isn't in the sidebar: ⌘K opens it in the Settings window.
+  await expect(window.getByTestId("sidebar").getByRole("link", { name: "Activity" })).toHaveCount(0);
+  await window.keyboard.press("ControlOrMeta+k");
+  const palette = window.getByTestId("command-palette");
+  await palette.getByRole("combobox").fill("Open Activity");
+  await palette.getByRole("combobox").press("Enter");
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  await expect(settings.getByTestId("settings-breadcrumb")).toHaveText(/Settings\s*\/\s*Activity/);
+  const rows = settings.getByTestId("activity-entry");
   await expect(rows).toHaveCount(3);
 
   await window.getByLabel("Failures only").check();
@@ -78,9 +95,46 @@ test("filters, searches and expands the Activity timeline, and links to a Projec
   await rows.first().getByRole("button", { name: "Show details" }).click();
   await expect(rows.first().getByTestId("activity-files")).toHaveText("~/.dark-matter/projects.json");
 
+  // Export saves every entry matching the filters (the Save dialog is Electron's, so catch the file here).
+  await window.evaluate(() => {
+    const saved = window as unknown as { exported?: Promise<string> };
+    URL.createObjectURL = (blob) => {
+      saved.exported = (blob as Blob).text();
+      return "blob:exported";
+    };
+    HTMLAnchorElement.prototype.click = () => {};
+  });
+  await settings.getByRole("button", { name: "Export JSON" }).click();
+  const exported = await window.evaluate(async () => {
+    const saved = window as unknown as { exported?: Promise<string> };
+    while (!saved.exported) await new Promise((resolve) => setTimeout(resolve, 50));
+    return JSON.parse(await saved.exported);
+  });
+  expect(exported.entries.map((entry: ActivityEntry) => entry.id)).toEqual(["add"]);
+
+  // A Project entry closes the window and opens the Project.
   await rows.first().getByTestId("activity-subject").click();
+  await expect(settings).toBeHidden();
   await expect(window.getByRole("heading", { name: "site" })).toBeVisible();
   const projectActivity = window.getByTestId("filtered-activity");
   await expect(projectActivity.getByTestId("activity-entry")).toHaveCount(2);
   await expect(projectActivity).not.toContainText("Ignored a finding");
+
+  // Open in Activity opens the window on Activity, filtered to the Project.
+  await projectActivity.getByRole("link", { name: "Open in Activity" }).click();
+  await expect(settings.getByTestId("settings-breadcrumb")).toHaveText(/Settings\s*\/\s*Activity/);
+  await expect(settings.getByLabel("Project")).toHaveValue(site);
+  await expect(rows).toHaveCount(2);
+  await window.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await expect(window.getByRole("heading", { name: "site" })).toBeVisible();
+
+  // And from a Skill's Provenance tab, filtered to the Skill.
+  await window.getByTestId("sidebar").getByRole("link", { name: "All Skills" }).click();
+  await window.getByTestId("library-skill").click();
+  await window.getByRole("tab", { name: "Provenance" }).click();
+  await window.getByTestId("filtered-activity").getByRole("link", { name: "Open in Activity" }).click();
+  await expect(settings.getByLabel("Skill")).toHaveValue("local/docx");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Added Project Skills");
 });
