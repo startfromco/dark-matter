@@ -70,8 +70,11 @@ test("filters, searches, expands and exports Activity in Settings, and links to 
 
   const app = await launchApp();
   const window = await app.firstWindow();
-  // Activity isn't in the sidebar: ⌘K opens it in the Settings window.
-  await expect(window.getByTestId("sidebar").getByRole("link", { name: "Activity" })).toHaveCount(0);
+  // Activity isn't in the sidebar: ⌘K opens it in the Settings window. Wait for
+  // the sidebar to render first, so ⌘K isn't pressed before the palette listens.
+  const sidebar = window.getByTestId("sidebar");
+  await expect(sidebar.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Activity" })).toHaveCount(0);
   await window.keyboard.press("ControlOrMeta+k");
   const palette = window.getByTestId("command-palette");
   await palette.getByRole("combobox").fill("Open Activity");
