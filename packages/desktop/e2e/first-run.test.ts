@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { expect, test } from "./fixtures";
+import { expect, savedSettings, test } from "./fixtures";
 
 test.use({ firstRunDone: false });
 
@@ -138,7 +138,7 @@ test("the First run Scans on consent, Adopts only the Global Skills you tick, co
   await expect(window.getByTestId("inbox-untracked-finding")).toContainText("notes");
   await expect(window.getByText("github-tools", { exact: true })).toBeVisible();
   await expect
-    .poll(() => readFile(join(libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null))
+    .poll(() => savedSettings(fixtureHome))
     .toMatchObject({ firstRun: { completedAt: expect.any(String) }, preferences: { startAtLogin: true } });
 
   // It runs once: the next launch opens on the Library.
@@ -206,7 +206,7 @@ test("declining the Adopt and skipping the rest leaves everything in the Inbox a
   await window.getByTestId("sidebar").getByRole("link", { name: /Inbox/ }).click();
   await expect(window.getByTestId("inbox-finding")).toContainText("pdf");
   await expect
-    .poll(() => readFile(join(fixtureHome.libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null))
+    .poll(() => savedSettings(fixtureHome))
     .toMatchObject({ firstRun: { completedAt: expect.any(String) }, preferences: { startAtLogin: false } });
 });
 

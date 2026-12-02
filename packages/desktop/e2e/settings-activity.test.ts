@@ -1,6 +1,6 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "./fixtures";
+import { expect, savedSettings, test } from "./fixtures";
 
 test("saves a preference from Settings and shows it in the Activity timeline", async ({ launchApp, fixtureHome }) => {
   const app = await launchApp();
@@ -12,9 +12,7 @@ test("saves a preference from Settings and shows it in the Activity timeline", a
   await window.getByLabel("Scheduled Scan time").fill("07:30");
   await window.getByRole("button", { name: "Save" }).click();
 
-  await expect
-    .poll(() => readFile(join(fixtureHome.libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null))
-    .toMatchObject({ preferences: { scheduledScanTime: "07:30" } });
+  await expect.poll(() => savedSettings(fixtureHome)).toMatchObject({ preferences: { scheduledScanTime: "07:30" } });
   await expect(window.getByRole("button", { name: "Save" })).toBeDisabled();
 
   await window.getByTestId("sidebar").getByRole("link", { name: "Activity" }).click();
@@ -42,5 +40,5 @@ test("shows an invalid hand edit to settings.json and discards it", async ({ lau
   await alert.getByRole("button", { name: "Discard my edit" }).click();
 
   await expect(alert).toBeHidden();
-  expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({ preferences: { scheduledScanTime: "09:00" } });
+  expect(await savedSettings(fixtureHome)).toMatchObject({ preferences: { scheduledScanTime: "09:00" } });
 });

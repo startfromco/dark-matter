@@ -8,7 +8,7 @@ Everything Dark Matter knows is either already on disk where it doesn't own it, 
 |---|---|
 | `library-lock.json` | Portable provenance per Library Skill (ADR-0001), which is also where Sources come from: `source`, tracked `ref`, pinned `commit`, `computedHash`, plus `adoptedFrom` (for Undo Adopt) and a Local Source's target. Paths here are home-relative (`~/…`), and an absolute path is allowed only as a flagged, non-portable fallback. |
 | `projects.json` | Confirmed Projects (keyed by absolute path, so machine-specific), each with its chosen Agents and its Project Skills (Library Skill key, Link or Copy, On or Off). |
-| `settings.json` | Preferences (Scheduled Scan time, login item, trash and Activity Log retention), Favourites (Skills and Sources), ignored Inbox findings, and dismissed Suggested Projects. |
+| `settings.json` | Preferences (Scheduled Scan time, login item, trash and Activity Log retention, theme, sidebar width), Favourites (Skills and Sources), ignored Inbox findings, and dismissed Suggested Projects. |
 | `activity/YYYY-MM-DD.jsonl` | The Activity Log: append-only, with files older than the retention setting deleted (default 30 days). |
 | OS keychain | Secrets and the GitHub PAT. |
 | `state/dark-matter.db` | Cache only: Scan results, Inbox findings, Sources grouped from the lock, update-check results (last head seen, rate limit, auth status), hash and mtime caches, and the Activity Log index. |
