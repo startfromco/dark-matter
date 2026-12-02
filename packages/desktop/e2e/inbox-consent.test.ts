@@ -88,6 +88,20 @@ test("the Inbox pre-selects nothing, Adopts only what you tick, and shows why th
   const settings = window.getByRole("dialog", { name: "Settings" });
   await expect(settings.getByTestId("settings-breadcrumb")).toHaveText(/Settings\s*\/\s*Agents/);
   await expect(settings.getByRole("switch", { name: "Allow moving Skills from Claude Code" })).not.toBeChecked();
+
+  // Settings sits over the Adopt plan: Escape, then a click outside, close only Settings.
+  const refusedPlan = window.getByRole("dialog", { name: "Adopt 1 Skill" });
+  await window.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await expect(refusedPlan).toBeVisible();
+  await expect(refusedPlan.getByTestId("consent-error")).toBeVisible();
+  await refusedPlan.getByTestId("consent-error").getByRole("link", { name: "Open Settings" }).click();
+  await expect(settings).toBeVisible();
+  const size = window.viewportSize() ?? (await window.evaluate(() => ({ width: innerWidth, height: innerHeight })));
+  await window.mouse.click(4, size.height - 4);
+  await expect(settings).toBeHidden();
+  await expect(refusedPlan).toBeVisible();
+  await expect(refusedPlan.getByTestId("consent-error")).toBeVisible();
 });
 
 test("Agent-managed off switches are disabled with the reason while the Agent Config Guard is on", async ({

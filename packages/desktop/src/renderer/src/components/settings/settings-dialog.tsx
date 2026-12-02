@@ -1,17 +1,25 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Activity, Bot, GitBranch, type LucideIcon, SlidersHorizontal, X } from "lucide-react";
 import { useCallback } from "react";
 import { AgentsSettings } from "@/components/agents-settings";
 import { GitHubSettings } from "@/components/github-settings";
+import { navGroupTitle, navRow } from "@/components/nav-row";
 import { OwnedFileProblems } from "@/components/owned-file-problems";
-import { ActivitySettings, type SearchPatch } from "@/components/settings/activity-settings";
+import { Page } from "@/components/page";
+import { ActivitySettings } from "@/components/settings/activity-settings";
 import { GeneralSettings } from "@/components/settings/general-settings";
 import { Button } from "@/components/ui/button";
-import { type ActivitySearch, parseActivitySearch } from "@/lib/activity";
+import type { ActivitySearch, ActivitySearchPatch } from "@/lib/activity";
 import { tildify } from "@/lib/paths";
-import { closeSettingsLink, type SettingsSection, settingsLink } from "@/lib/settings";
+import {
+  activitySearchLink,
+  closeSettingsLink,
+  type SettingsSection,
+  settingsCloseDistance,
+  settingsLink,
+} from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +30,7 @@ const sectionLabels: Record<SettingsSection, string> = {
   activity: "Activity",
 };
 
-/** The rail, in two groups: Dark Matter's preferences, then its own history. */
+/** The rail, in two groups: Dark Matter's preferences, then its Activity Log. */
 const railGroups: { title: string; sections: { section: SettingsSection; icon: LucideIcon }[] }[] = [
   {
     title: "Settings",
@@ -54,7 +62,7 @@ function Rail({ current }: { current: SettingsSection }) {
       <nav aria-label="Settings sections" onKeyDown={moveFocus} className="flex flex-col gap-5 overflow-y-auto p-3">
         {railGroups.map((group) => (
           <div key={group.title} className="flex flex-col gap-px">
-            <p className="flex h-7 items-center px-2.5 font-medium text-meta text-muted-foreground">{group.title}</p>
+            <p className={navGroupTitle}>{group.title}</p>
             {group.sections.map(({ section, icon: Icon }) => (
               <Link
                 key={section}
@@ -62,7 +70,8 @@ function Rail({ current }: { current: SettingsSection }) {
                 replace
                 aria-current={section === current ? "page" : undefined}
                 className={cn(
-                  "flex h-9 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-foreground/80 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                  navRow,
+                  "text-foreground/80 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                   section === current && "bg-muted text-foreground [&>svg]:text-primary",
                 )}
               >
@@ -85,7 +94,8 @@ function Rail({ current }: { current: SettingsSection }) {
 /**
  * Settings and Activity in one window over the current page (#63), opened by
  * the root route's `settings` search param (see `settingsLink`). Closing it
- * drops the param, so the page underneath is just as it was.
+ * goes back to the history entry it was opened over, so the page underneath
+ * is just as it was and Back doesn't land on the same page again.
  */
 export function SettingsDialog({
   section,
@@ -95,19 +105,13 @@ export function SettingsDialog({
   activity?: ActivitySearch | undefined;
 }) {
   const navigate = useNavigate();
-  const close = () => void navigate({ ...closeSettingsLink, replace: true });
-  const setActivity = useCallback(
-    (patch: SearchPatch) =>
-      navigate({
-        to: ".",
-        search: (current: Record<string, unknown>) => {
-          const next = parseActivitySearch({ ...(current.activity as ActivitySearch | undefined), ...patch });
-          return { ...current, activity: Object.keys(next).length > 0 ? next : undefined };
-        },
-        replace: true,
-      }),
-    [navigate],
-  );
+  const router = useRouter();
+  const close = () => {
+    const distance = settingsCloseDistance(router.state.location.state);
+    if (distance) router.history.go(distance);
+    else void navigate(closeSettingsLink);
+  };
+  const setActivity = useCallback((patch: ActivitySearchPatch) => navigate(activitySearchLink(patch)), [navigate]);
 
   return (
     <Dialog.Root open={section !== undefined} onOpenChange={(open) => !open && close()}>
@@ -119,32 +123,31 @@ export function SettingsDialog({
               <Rail current={section} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex h-13 shrink-0 items-center gap-3 border-b pr-3 pl-8">
-                  <div data-testid="settings-breadcrumb" className="flex min-w-0 items-center gap-2 text-body">
-                    <Dialog.Title className="font-normal text-body text-muted-foreground">Settings</Dialog.Title>
-                    <span aria-hidden className="text-muted-foreground/60">
+                  {/* The window's title, as a breadcrumb: Settings / <Section>. */}
+                  <Dialog.Title
+                    data-testid="settings-breadcrumb"
+                    className="flex min-w-0 items-center gap-2 font-semibold text-heading"
+                  >
+                    <span className="text-muted-foreground">Settings</span>
+                    <span aria-hidden className="font-normal text-muted-foreground/60">
                       /
                     </span>
-                    <span className="truncate font-medium">{sectionLabels[section]}</span>
-                  </div>
+                    <span className="truncate">{sectionLabels[section]}</span>
+                  </Dialog.Title>
                   <Dialog.Close
                     render={<Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="Close" />}
                   >
                     <X />
                   </Dialog.Close>
                 </div>
-                <div
-                  className={cn(
-                    "flex min-h-0 flex-1 flex-col",
-                    section === "activity" ? "overflow-hidden" : "overflow-y-auto",
-                  )}
-                >
-                  <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-8 px-10 py-8">
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                  <Page className="min-h-0 flex-1">
                     <OwnedFileProblems />
                     {section === "general" && <GeneralSettings />}
                     {section === "agents" && <AgentsSettings />}
                     {section === "github" && <GitHubSettings />}
                     {section === "activity" && <ActivitySettings search={activity ?? {}} onSearch={setActivity} />}
-                  </div>
+                  </Page>
                 </div>
               </div>
             </>

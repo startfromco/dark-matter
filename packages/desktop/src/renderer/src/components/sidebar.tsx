@@ -9,13 +9,16 @@ import { useTRPC } from "@/lib/trpc";
 import { relativeTime, useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { type NavItem, navSections } from "@/nav";
+import { navGroupTitle, navRow } from "./nav-row";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
 import { useScan } from "./use-scan";
 import { useSidebarWidth } from "./use-sidebar-width";
 
-const rowClass =
-  "no-drag flex h-9 min-w-0 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground [&>svg]:shrink-0";
+const rowClass = cn(
+  navRow,
+  "no-drag text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+);
 /** The active row is a soft pill and its icon takes the coral accent. */
 const activeRowClass =
   "bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent [&>svg:first-child]:text-primary";
@@ -155,7 +158,7 @@ export function Sidebar({
           return (
             <div key={section.title ?? "top"} className="flex flex-col gap-px">
               {section.title && (
-                <div className="flex h-7 items-center px-2.5 font-medium text-meta text-muted-foreground">
+                <div className={navGroupTitle}>
                   <span className="truncate">{section.title}</span>
                   {section.title in sectionCounts && <Count value={sectionCounts[section.title]} />}
                 </div>

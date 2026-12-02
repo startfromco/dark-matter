@@ -1,4 +1,5 @@
-import { type ActivitySearch, parseActivitySearch } from "@/lib/activity";
+import type { HistoryState } from "@tanstack/react-router";
+import { type ActivitySearch, type ActivitySearchPatch, activitySearchParam } from "@/lib/activity";
 
 /** The sections of the Settings window, in rail order. */
 export const settingsSections = ["general", "agents", "github", "activity"] as const;
@@ -15,18 +16,22 @@ export interface SettingsSearch {
   activity?: ActivitySearch | undefined;
 }
 
-const nonEmpty = (search: ActivitySearch | undefined) =>
-  search && Object.keys(search).length > 0 ? search : undefined;
-
 export const parseSettingsSearch = (search: Record<string, unknown>): SettingsSearch => {
   const settings = settingsSections.find((section) => section === search.settings);
   if (!settings) return {};
-  const activity =
-    settings === "activity" && typeof search.activity === "object" && search.activity !== null
-      ? nonEmpty(parseActivitySearch(search.activity as Record<string, unknown>))
-      : undefined;
+  const activity = settings === "activity" ? activitySearchParam(search.activity) : undefined;
   return activity ? { settings, activity } : { settings };
 };
+
+/** History state as the router hands it over, with the entry's index. */
+type IndexedHistoryState = HistoryState & { __TSR_index: number };
+
+/**
+ * Where the window was opened from: the history index of the page under it.
+ * Every move inside the window carries it along, so closing can go back to
+ * that entry instead of leaving the window's entries behind for Back.
+ */
+const openedFrom = (state: HistoryState) => (state as { settingsOpenedFrom?: number }).settingsOpenedFrom;
 
 /**
  * The one way to address the Settings window: a router link (or `navigate`
@@ -39,12 +44,39 @@ export const settingsLink = (section: SettingsSection, activity?: ActivitySearch
     search: (current: Record<string, unknown>) => ({
       ...current,
       settings: section,
-      activity: section === "activity" ? nonEmpty(activity) : undefined,
+      activity: section === "activity" ? activitySearchParam(activity) : undefined,
+    }),
+    state: (current: IndexedHistoryState) => ({
+      ...current,
+      settingsOpenedFrom: openedFrom(current) ?? current.__TSR_index,
     }),
   }) as const;
 
-/** Closes the Settings window, leaving the page underneath as it was. */
+/** Changes the open Activity section's filters in place; `undefined` in `patch` clears one. */
+export const activitySearchLink = (patch: ActivitySearchPatch) =>
+  ({
+    to: ".",
+    search: (current: Record<string, unknown>) => ({
+      ...current,
+      activity: activitySearchParam({ ...(current.activity as ActivitySearch | undefined), ...patch }),
+    }),
+    state: true,
+    replace: true,
+  }) as const;
+
+/**
+ * How far back in history closing the window goes: to the page it was opened
+ * over. `undefined` when it wasn't opened in-app (an old link's redirect), and
+ * closing just drops the search params in place (`closeSettingsLink`).
+ */
+export const settingsCloseDistance = (state: IndexedHistoryState) => {
+  const from = openedFrom(state);
+  return from === undefined || from >= state.__TSR_index ? undefined : from - state.__TSR_index;
+};
+
+/** Closes the Settings window in place, leaving the page underneath as it was. */
 export const closeSettingsLink = {
   to: ".",
   search: ({ settings: _settings, activity: _activity, ...current }: Record<string, unknown>) => current,
+  replace: true,
 } as const;

@@ -3,12 +3,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ActivityTimeline, ExportActivityButton, useActivity } from "@/components/activity-view";
-import { SettingsRow } from "@/components/settings/general-settings";
+import { SettingsRow } from "@/components/settings/settings-row";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
   type ActivitySearch,
+  type ActivitySearchPatch,
   actionLabel,
   activityClients,
   clientLabel,
@@ -17,9 +18,6 @@ import {
 } from "@/lib/activity";
 import { tildify } from "@/lib/paths";
 import { useTRPC } from "@/lib/trpc";
-
-/** A change to the filters; `undefined` clears one. */
-export type SearchPatch = { [K in keyof ActivitySearch]?: ActivitySearch[K] | undefined };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -69,7 +67,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
-function Filters({ search, set }: { search: ActivitySearch; set: (patch: SearchPatch) => void }) {
+function Filters({ search, set }: { search: ActivitySearch; set: (patch: ActivitySearchPatch) => void }) {
   const trpc = useTRPC();
   const skills = useQuery(trpc.library.list.queryOptions()).data?.skills ?? [];
   const projects = useQuery(trpc.project.list.queryOptions()).data ?? [];
@@ -199,7 +197,7 @@ export function ActivitySettings({
   onSearch,
 }: {
   search: ActivitySearch;
-  onSearch: (patch: SearchPatch) => void;
+  onSearch: (patch: ActivitySearchPatch) => void;
 }) {
   const filter = toActivityFilter(search);
   const activity = useActivity(filter);

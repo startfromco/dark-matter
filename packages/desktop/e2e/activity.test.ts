@@ -128,6 +128,8 @@ test("filters, searches, expands and exports Activity in Settings, and links to 
   await window.keyboard.press("Escape");
   await expect(settings).toBeHidden();
   await expect(window.getByRole("heading", { name: "site" })).toBeVisible();
+  // Focus goes back to the link that opened it.
+  await expect(projectActivity.getByRole("link", { name: "Open in Activity" })).toBeFocused();
 
   // And from a Skill's Provenance tab, filtered to the Skill.
   await window.getByTestId("sidebar").getByRole("link", { name: "All Skills" }).click();
@@ -137,4 +139,51 @@ test("filters, searches, expands and exports Activity in Settings, and links to 
   await expect(settings.getByLabel("Skill")).toHaveValue("local/docx");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Added Project Skills");
+});
+
+test("an Activity entry about settings opens the Settings section it was about", async ({ launchApp, fixtureHome }) => {
+  await mkdir(join(fixtureHome.libraryHome, "activity"), { recursive: true });
+  const now = Date.now();
+  const entry = (id: string, minutesAgo: number, action: string): ActivityEntry => ({
+    id,
+    time: new Date(now - minutesAgo * 60_000).toISOString(),
+    client: "app",
+    action,
+    subjects: [{ kind: "settings", id }],
+    result: "ok",
+    filesWritten: [],
+  });
+  const entries = [
+    entry("preferences", 40, "settings.updatePreferences"),
+    entry("adoptPermissions", 30, "settings.setAdoptPermission"),
+    entry("agentConfigGuard", 20, "settings.setAgentConfigGuard"),
+    entry("github-pat", 10, "importer.setToken"),
+  ];
+  for (const each of entries) {
+    await writeFile(
+      join(fixtureHome.libraryHome, "activity", `${each.time.slice(0, 10)}.jsonl`),
+      `${JSON.stringify(each)}\n`,
+      { flag: "a" },
+    );
+  }
+
+  const window = await (await launchApp()).firstWindow();
+  await expect(window.getByTestId("library-empty")).toBeVisible();
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  const breadcrumb = settings.getByTestId("settings-breadcrumb");
+  const rail = settings.getByRole("navigation", { name: "Settings sections" });
+  const sections = [
+    ["preferences", "General"],
+    ["adoptPermissions", "Agents"],
+    ["agentConfigGuard", "Agents"],
+    ["github-pat", "GitHub"],
+  ] as const;
+  for (const [id, section] of sections) {
+    await window.getByTestId("sidebar").getByRole("link", { name: "Settings" }).click();
+    await rail.getByRole("link", { name: "Activity" }).click();
+    await settings.getByTestId("activity-subject").filter({ hasText: id }).click();
+    await expect(breadcrumb).toHaveText(new RegExp(`Settings\\s*/\\s*${section}`));
+    await window.keyboard.press("Escape");
+    await expect(settings).toBeHidden();
+  }
 });

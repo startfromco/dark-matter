@@ -7,23 +7,23 @@ import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { useCoreEvents } from "@/components/use-core-events";
 import { useNativeNavigation } from "@/components/use-native-navigation";
-import { parseActivitySearch } from "@/lib/activity";
-import { parseSettingsSearch } from "@/lib/settings";
+import { parseSettingsSearch, type SettingsSection } from "@/lib/settings";
 import { applyTheme } from "@/lib/theme";
 import { useTRPC } from "@/lib/trpc";
 
+/** Settings and Activity were pages before they became a window (#63): the section each old path opens. */
+const formerPages: Record<string, SettingsSection> = {
+  "/settings": "general",
+  "/computer/activity": "activity",
+};
+
 export const Route = createRootRoute({
   validateSearch: parseSettingsSearch,
-  // Settings and Activity were pages before they became a window (#63): old links open the window instead.
+  // An old link opens the window over the Library, with the old page's Activity filters.
   beforeLoad: ({ location }) => {
-    if (location.pathname === "/settings") throw redirect({ to: "/library", search: { settings: "general" } });
-    if (location.pathname === "/computer/activity") {
-      const activity = parseActivitySearch(location.search as Record<string, unknown>);
-      throw redirect({
-        to: "/library",
-        search: { settings: "activity", ...(Object.keys(activity).length > 0 && { activity }) },
-      });
-    }
+    const section = formerPages[location.pathname];
+    if (section)
+      throw redirect({ to: "/library", search: parseSettingsSearch({ settings: section, activity: location.search }) });
   },
   component: AppShell,
 });

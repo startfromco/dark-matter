@@ -13,11 +13,10 @@ import {
   groupByDay,
   requesterLabel,
   saveJson,
-  subjectLink,
   toActivityFilter,
 } from "@/lib/activity";
 import { tildify } from "@/lib/paths";
-import { settingsLink } from "@/lib/settings";
+import { type SettingsSection, settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -29,6 +28,31 @@ const VIEW_LIMIT = 5_000;
 export const useActivity = (filter: ActivityFilter) => {
   const trpc = useTRPC();
   return useQuery(trpc.activity.list.queryOptions({ ...filter, limit: VIEW_LIMIT }));
+};
+
+/** The Settings section an entry's settings subject is about; everything else is General's. */
+const settingsSubjectSections: Record<string, SettingsSection> = {
+  adoptPermissions: "agents",
+  agentConfigGuard: "agents",
+  "github-pat": "github",
+};
+
+/** Where an entry's subject has a page, as a router link. */
+const subjectLink = (subject: ActivitySubject) => {
+  switch (subject.kind) {
+    case "skill":
+      return { to: "/skill", search: { key: subject.id } } as const;
+    case "project":
+      return { to: "/project", search: { path: subject.id } } as const;
+    case "finding":
+      return { to: "/inbox" } as const;
+    case "settings":
+      return settingsLink(settingsSubjectSections[subject.id] ?? "general");
+    case "collection":
+      return { to: "/collection", search: { name: subject.id } } as const;
+    default:
+      return null;
+  }
 };
 
 const subjectName = (subject: ActivitySubject) => (subject.kind === "project" ? tildify(subject.id) : subject.id);
