@@ -178,6 +178,11 @@ export function Sidebar({
                   )}
                 </div>
               )}
+              {section.title === "Projects" && onboard.error && (
+                <p role="alert" className="px-2 text-micro text-status-warning">
+                  Couldn't Onboard: {onboard.error.message}
+                </p>
+              )}
               {items.map((item: NavItem) => (
                 <NavLink key={item.path} path={item.path} className={rowClass}>
                   <item.icon className="size-4 text-muted-foreground" />

@@ -325,7 +325,7 @@ function Projects() {
   return (
     <Frame
       title="Onboard your Projects"
-      lead="Pick the folders you want Dark Matter to manage. Suggestions come from git repos your Agents worked in; none are chosen for you, and the rest stay under Suggested."
+      lead="Pick the folders to Onboard. Suggestions come from git repos your Agents worked in; none are chosen for you, and the rest stay under Suggested."
       actions={
         <Button disabled={busy} onClick={() => void next()}>
           {busy ? "Onboarding…" : chosen.length > 0 ? `Onboard ${plural(chosen.length, "Project")}` : "Continue"}

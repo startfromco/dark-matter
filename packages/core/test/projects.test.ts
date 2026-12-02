@@ -62,7 +62,7 @@ describe("Suggested Projects", () => {
     const { home, libraryHome, history, trpc } = await setup();
     await gitRepo(home, ".");
     await mkdir(join(libraryHome, "skills"), { recursive: true });
-    const kept = await gitRepo(home, "kept");
+    const kept = await gitRepo(home, "code/app");
     const noGit = join(home, "no-git");
     await mkdir(noGit);
     const agentsFolder = await gitRepo(home, ".agents");
@@ -93,8 +93,20 @@ describe("Suggested Projects", () => {
     await trpc.scan.run.mutate();
 
     expect((await trpc.project.suggested.query()).suggested).toEqual([
-      { path: kept, name: "kept", git: true, agents: ["claude-code"] },
+      { path: kept, name: "app", git: true, agents: ["claude-code"] },
     ]);
+  });
+
+  test("leave out an Agent config folder moved somewhere not hidden", async () => {
+    const { home, libraryHome } = await tempHome();
+    const codex = await gitRepo(home, "alt/codex");
+    await agentHistory(home).claudeJson([codex]);
+    const core = await bootCore({ HOME: home, DARK_MATTER_HOME: libraryHome, CODEX_HOME: codex });
+    const { trpc } = connect(core);
+
+    await trpc.scan.run.mutate();
+
+    expect((await trpc.project.suggested.query()).suggested).toEqual([]);
   });
 
   test("reading history writes nothing", async () => {
