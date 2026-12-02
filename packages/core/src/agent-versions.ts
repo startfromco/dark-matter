@@ -86,6 +86,13 @@ const CursorDownload = z.object({ version: z.string() });
  * cached for hours, failures for minutes, so the Agents screen never waits on
  * the network twice. Nothing here ever installs or updates an Agent.
  */
+/** Strips trailing slashes without a backtracking regex on configured URLs. */
+const withoutTrailingSlashes = (url: string): string => {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+};
+
 export class AgentVersions {
   readonly #npm: string;
   readonly #cursor: string;
@@ -97,8 +104,8 @@ export class AgentVersions {
 
   constructor(options: AgentVersionsServiceOptions) {
     this.#options = options;
-    this.#npm = (options.npmRegistry ?? "https://registry.npmjs.org").replace(/\/+$/, "");
-    this.#cursor = (options.cursorApi ?? "https://cursor.com").replace(/\/+$/, "");
+    this.#npm = withoutTrailingSlashes(options.npmRegistry ?? "https://registry.npmjs.org");
+    this.#cursor = withoutTrailingSlashes(options.cursorApi ?? "https://cursor.com");
     const { home } = options;
     this.#binPath = options.binPath ?? [
       ...(process.env.PATH ?? "").split(delimiter).filter(Boolean),
@@ -164,7 +171,7 @@ export class AgentVersions {
     if (!pending) {
       const url =
         "npm" in latest
-          ? `${this.#npm}/${latest.npm.replace("/", "%2F")}/latest`
+          ? `${this.#npm}/${latest.npm.replaceAll("/", "%2F")}/latest`
           : `${this.#cursor}/api/download?platform=darwin-universal&releaseTrack=stable`;
       const schema = "npm" in latest ? NpmLatest : CursorDownload;
       pending = fetch(url, {
