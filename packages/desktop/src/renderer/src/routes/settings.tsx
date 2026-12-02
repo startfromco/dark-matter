@@ -30,8 +30,8 @@ const themeOptions: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
-/** The preferences this form edits; the theme, Adopt Permissions and the Guard save on their own. */
-type FormPreferences = Required<Omit<PreferencesPatch, "theme">>;
+/** The preferences this form edits; the theme, sidebar width, Adopt Permissions and the Guard save on their own. */
+type FormPreferences = Required<Omit<PreferencesPatch, "theme" | "sidebarWidth">>;
 
 const formPreferences = ({
   scheduledScanTime,

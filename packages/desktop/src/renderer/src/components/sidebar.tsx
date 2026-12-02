@@ -7,11 +7,12 @@ import { useTRPC } from "@/lib/trpc";
 import { relativeTime, useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { type NavItem, navSections } from "@/nav";
+import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
 import { useScan } from "./use-scan";
 
 const rowClass =
-  "no-drag flex h-9 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
+  "no-drag flex h-9 min-w-0 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground [&>svg]:shrink-0";
 /** The active row is a soft pill and its icon takes the coral accent. */
 const activeRowClass =
   "bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent [&>svg:first-child]:text-primary";
@@ -52,7 +53,7 @@ const localClockTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const Count = ({ value }: { value: number | undefined }) => (
-  <span className="ml-auto text-muted-foreground text-meta tabular-nums">{value ?? "–"}</span>
+  <span className="ml-auto shrink-0 text-muted-foreground text-meta tabular-nums">{value ?? "–"}</span>
 );
 
 /** One sidebar row per Namespace, `local` last, with its Skill count. */
@@ -64,7 +65,18 @@ const namespaceCounts = (skills: { namespace: string }[]) => {
     .map(([label, count]) => ({ label, count }));
 };
 
-export function Sidebar({ connected }: { connected: boolean }) {
+export function Sidebar({
+  connected,
+  width,
+  preview,
+  commit,
+}: {
+  connected: boolean;
+  /** Set by the shell from the `sidebarWidth` preference; the edge resizes it. */
+  width: number;
+  preview: (width: number) => void;
+  commit: (width: number) => void;
+}) {
   const trpc = useTRPC();
   const library = useQuery(trpc.library.list.queryOptions());
   const problems = useQuery(trpc.ownedFiles.problems.queryOptions());
@@ -97,7 +109,11 @@ export function Sidebar({ connected }: { connected: boolean }) {
   const matches = (item: { label: string }) => item.label.toLowerCase().includes(filter.trim().toLowerCase());
 
   return (
-    <aside className="dark flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground" data-testid="sidebar">
+    <aside
+      className="dark relative flex shrink-0 flex-col bg-sidebar text-sidebar-foreground"
+      style={{ width }}
+      data-testid="sidebar"
+    >
       <div className="drag-region h-[52px] shrink-0" />
 
       <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 pt-2 pb-4">
@@ -140,7 +156,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
             <div key={section.title ?? "top"} className="flex flex-col gap-px">
               {section.title && (
                 <div className="flex h-7 items-center px-2.5 font-medium text-meta text-muted-foreground">
-                  {section.title}
+                  <span className="truncate">{section.title}</span>
                   {section.title in sectionCounts && <Count value={sectionCounts[section.title]} />}
                 </div>
               )}
@@ -210,8 +226,8 @@ export function Sidebar({ connected }: { connected: boolean }) {
               ))}
               {group && (
                 <NavLink path={group.path} className={cn(rowClass, "text-meta text-muted-foreground")}>
-                  {group.label}
-                  <span className="ml-auto flex items-center gap-1 tabular-nums">
+                  <span className="truncate">{group.label}</span>
+                  <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums">
                     {(groupCounts[group.path] ?? 0) > 0 ? (
                       <span
                         data-testid="suggested-badge"
@@ -234,7 +250,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
       <footer className="flex h-11 shrink-0 items-center gap-2 px-4 text-muted-foreground text-meta">
         {/* Grey until the first Scan: green means up to date (visual reference). */}
         <StatusDot tone={connected && lastScanAt ? "healthy" : "off"} />
-        <span data-testid="core-status">
+        <span data-testid="core-status" className="min-w-0 truncate">
           {!connected
             ? "Connecting to core…"
             : scanning
@@ -247,7 +263,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
         <Link
           to="/settings"
           aria-label="Settings"
-          className="no-drag relative ml-auto rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground"
+          className="no-drag relative ml-auto shrink-0 rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground"
           activeProps={{ className: "bg-sidebar-accent text-foreground" }}
         >
           <Settings className="size-4" />
@@ -257,6 +273,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
           )}
         </Link>
       </footer>
+      <SidebarResizeHandle width={width} preview={preview} commit={commit} />
     </aside>
   );
 }

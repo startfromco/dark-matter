@@ -21,6 +21,7 @@ describe("settings.json", () => {
       },
       agentConfigGuard: true,
       scheduledScanTime: "09:00",
+      sidebarWidth: 256,
       startAtLogin: true,
       theme: "system",
       trashRetentionDays: 30,
@@ -66,6 +67,7 @@ describe("settings.json", () => {
     },
     "agentConfigGuard": true,
     "scheduledScanTime": "07:30",
+    "sidebarWidth": 256,
     "startAtLogin": true,
     "theme": "system",
     "trashRetentionDays": 30
@@ -109,6 +111,32 @@ describe("settings.json", () => {
     await expect(
       connect(core).trpc.settings.updatePreferences.mutate({ scheduledScanTime: "25:00" }),
     ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+    expect(await readdir(libraryHome)).not.toContain("settings.json");
+  });
+
+  test("the sidebar width saves and reads back after a restart", async () => {
+    const { home, libraryHome } = await tempHome();
+    const env = { HOME: home, DARK_MATTER_HOME: libraryHome };
+    const first = await bootCore(env);
+    await connect(first).trpc.settings.updatePreferences.mutate({ sidebarWidth: 320 });
+    await first.stop();
+
+    const second = await bootCore(env);
+    expect((await connect(second).trpc.settings.get.query()).preferences.sidebarWidth).toBe(320);
+    expect(JSON.parse(await readFile(join(libraryHome, "settings.json"), "utf8")).preferences.sidebarWidth).toBe(320);
+  });
+
+  test.each([
+    ["below the minimum", 199],
+    ["above the maximum", 401],
+    ["not a whole number", 256.5],
+  ])("refuses a sidebar width %s", async (_case, sidebarWidth) => {
+    const { home, libraryHome } = await tempHome();
+    const core = await bootCore({ HOME: home, DARK_MATTER_HOME: libraryHome });
+
+    await expect(connect(core).trpc.settings.updatePreferences.mutate({ sidebarWidth })).rejects.toMatchObject({
+      data: { code: "BAD_REQUEST" },
+    });
     expect(await readdir(libraryHome)).not.toContain("settings.json");
   });
 });

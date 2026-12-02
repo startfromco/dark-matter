@@ -145,6 +145,11 @@ export type ActivityRetention = z.infer<typeof ActivityRetention>;
 export const Theme = z.enum(["dark", "light", "system"]);
 export type Theme = z.infer<typeof Theme>;
 
+/** The sidebar's width in pixels: the one place its limits, default and keyboard step are defined. */
+export const sidebarWidthLimits = { min: 200, max: 400, default: 256, step: 16 } as const;
+export const SidebarWidth = z.int().min(sidebarWidthLimits.min).max(sidebarWidthLimits.max);
+export type SidebarWidth = z.infer<typeof SidebarWidth>;
+
 /** A v1 Agent, as Dark Matter's adapters know it. */
 export const AgentId = z.enum(["claude-code", "cursor", "opencode", "codex", "agents"]);
 export type AgentId = z.infer<typeof AgentId>;
@@ -206,6 +211,7 @@ const preferenceFields = {
   trashRetentionDays: z.int().positive(),
   activityRetention: ActivityRetention,
   theme: Theme,
+  sidebarWidth: SidebarWidth,
 };
 
 export const Preferences = z.strictObject({
@@ -214,6 +220,7 @@ export const Preferences = z.strictObject({
   trashRetentionDays: preferenceFields.trashRetentionDays.default(30),
   activityRetention: preferenceFields.activityRetention.default(30),
   theme: preferenceFields.theme.default("system"),
+  sidebarWidth: preferenceFields.sidebarWidth.default(sidebarWidthLimits.default),
   /** Per-Agent Adopt Permissions (ADR-0007). Changed only through `settings.setAdoptPermission`. */
   adoptPermissions: AdoptPermissions.prefault({}),
   /**
