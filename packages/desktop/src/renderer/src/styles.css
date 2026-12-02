@@ -196,3 +196,10 @@
 @utility no-drag {
   -webkit-app-region: no-drag;
 }
+
+/* While the sidebar edge is dragged: the resize cursor everywhere, and no text selection. Unlayered, so it beats the utilities. */
+.sidebar-resizing,
+.sidebar-resizing * {
+  cursor: col-resize;
+  user-select: none;
+}

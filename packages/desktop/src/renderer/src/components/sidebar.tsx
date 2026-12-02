@@ -1,17 +1,24 @@
+import type { SidebarWidth } from "@dark-matter/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { Boxes, ChevronRight, FolderGit2, Search, Settings, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { relativeTime, useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { type NavItem, navSections } from "@/nav";
+import { navGroupTitle, navRow } from "./nav-row";
+import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
 import { useScan } from "./use-scan";
+import { useSidebarWidth } from "./use-sidebar-width";
 
-const rowClass =
-  "no-drag flex h-9 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
+const rowClass = cn(
+  navRow,
+  "no-drag text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+);
 /** The active row is a soft pill and its icon takes the coral accent. */
 const activeRowClass =
   "bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent [&>svg:first-child]:text-primary";
@@ -25,7 +32,6 @@ const builtPaths = new Set([
   "/library/updates",
   "/library/trash",
   "/computer/agents",
-  "/computer/activity",
   "/computer/mcp-servers",
   "/projects/suggested",
   "/get/github",
@@ -52,7 +58,7 @@ const localClockTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const Count = ({ value }: { value: number | undefined }) => (
-  <span className="ml-auto text-muted-foreground text-meta tabular-nums">{value ?? "–"}</span>
+  <span className="ml-auto shrink-0 text-muted-foreground text-meta tabular-nums">{value ?? "–"}</span>
 );
 
 /** One sidebar row per Namespace, `local` last, with its Skill count. */
@@ -64,8 +70,16 @@ const namespaceCounts = (skills: { namespace: string }[]) => {
     .map(([label, count]) => ({ label, count }));
 };
 
-export function Sidebar({ connected }: { connected: boolean }) {
+export function Sidebar({
+  connected,
+  savedWidth,
+}: {
+  connected: boolean;
+  /** The `sidebarWidth` preference, from the settings the shell has already loaded; the edge resizes it. */
+  savedWidth: SidebarWidth;
+}) {
   const trpc = useTRPC();
+  const sidebarWidth = useSidebarWidth(savedWidth);
   const library = useQuery(trpc.library.list.queryOptions());
   const problems = useQuery(trpc.ownedFiles.problems.queryOptions());
   const inbox = useQuery(trpc.inbox.list.queryOptions());
@@ -78,6 +92,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
   const { scanning, lastScanAt } = useScan();
   const now = useNow();
   const [filter, setFilter] = useState("");
+  const settingsOpen = useSearch({ strict: false, select: (search) => search.settings !== undefined });
 
   const skillCount = library.data?.skills.length;
   const counts: Record<string, number | undefined> = {
@@ -97,7 +112,11 @@ export function Sidebar({ connected }: { connected: boolean }) {
   const matches = (item: { label: string }) => item.label.toLowerCase().includes(filter.trim().toLowerCase());
 
   return (
-    <aside className="dark flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground" data-testid="sidebar">
+    <aside
+      className="dark relative flex shrink-0 flex-col bg-sidebar text-sidebar-foreground"
+      style={{ width: sidebarWidth.width }}
+      data-testid="sidebar"
+    >
       <div className="drag-region h-[52px] shrink-0" />
 
       <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 pt-2 pb-4">
@@ -139,8 +158,8 @@ export function Sidebar({ connected }: { connected: boolean }) {
           return (
             <div key={section.title ?? "top"} className="flex flex-col gap-px">
               {section.title && (
-                <div className="flex h-7 items-center px-2.5 font-medium text-meta text-muted-foreground">
-                  {section.title}
+                <div className={navGroupTitle}>
+                  <span className="truncate">{section.title}</span>
                   {section.title in sectionCounts && <Count value={sectionCounts[section.title]} />}
                 </div>
               )}
@@ -210,8 +229,8 @@ export function Sidebar({ connected }: { connected: boolean }) {
               ))}
               {group && (
                 <NavLink path={group.path} className={cn(rowClass, "text-meta text-muted-foreground")}>
-                  {group.label}
-                  <span className="ml-auto flex items-center gap-1 tabular-nums">
+                  <span className="truncate">{group.label}</span>
+                  <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums">
                     {(groupCounts[group.path] ?? 0) > 0 ? (
                       <span
                         data-testid="suggested-badge"
@@ -234,7 +253,7 @@ export function Sidebar({ connected }: { connected: boolean }) {
       <footer className="flex h-11 shrink-0 items-center gap-2 px-4 text-muted-foreground text-meta">
         {/* Grey until the first Scan: green means up to date (visual reference). */}
         <StatusDot tone={connected && lastScanAt ? "healthy" : "off"} />
-        <span data-testid="core-status">
+        <span data-testid="core-status" className="min-w-0 truncate">
           {!connected
             ? "Connecting to core…"
             : scanning
@@ -245,18 +264,23 @@ export function Sidebar({ connected }: { connected: boolean }) {
           {connected && nextScan && ` · next ${localClockTime(nextScan)}`}
         </span>
         <Link
-          to="/settings"
+          {...settingsLink("general")}
           aria-label="Settings"
-          className="no-drag relative ml-auto rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground"
-          activeProps={{ className: "bg-sidebar-accent text-foreground" }}
+          className={cn(
+            "no-drag relative ml-auto shrink-0 rounded-full p-1.5 transition-colors hover:bg-sidebar-accent hover:text-foreground",
+            settingsOpen && "bg-sidebar-accent text-foreground",
+          )}
         >
           <Settings className="size-4" />
           {/* An owned file is holding an invalid hand edit: Settings explains it. */}
           {(problems.data?.length ?? 0) > 0 && (
-            <StatusDot tone="warning" className="absolute top-0.5 right-0.5 size-1.5" />
+            <span data-testid="settings-warning" className="absolute top-0.5 right-0.5 flex">
+              <StatusDot tone="warning" className="size-1.5" />
+            </span>
           )}
         </Link>
       </footer>
+      <SidebarResizeHandle {...sidebarWidth} />
     </aside>
   );
 }

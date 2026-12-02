@@ -145,6 +145,15 @@ export type ActivityRetention = z.infer<typeof ActivityRetention>;
 export const Theme = z.enum(["dark", "light", "system"]);
 export type Theme = z.infer<typeof Theme>;
 
+/** The sidebar's width in pixels: the one place its limits, default and keyboard step are defined. */
+export const SidebarWidthLimits = { min: 200, max: 400, default: 256, step: 16 } as const;
+export const SidebarWidth = z.int().min(SidebarWidthLimits.min).max(SidebarWidthLimits.max);
+export type SidebarWidth = z.infer<typeof SidebarWidth>;
+
+/** Any width (a drag position, a key step past an end) brought within the limits, in whole pixels. */
+export const clampSidebarWidth = (width: number): SidebarWidth =>
+  Math.min(SidebarWidthLimits.max, Math.max(SidebarWidthLimits.min, Math.round(width)));
+
 /** A v1 Agent, as Dark Matter's adapters know it. */
 export const AgentId = z.enum(["claude-code", "cursor", "opencode", "codex", "agents"]);
 export type AgentId = z.infer<typeof AgentId>;
@@ -206,6 +215,7 @@ const preferenceFields = {
   trashRetentionDays: z.int().positive(),
   activityRetention: ActivityRetention,
   theme: Theme,
+  sidebarWidth: SidebarWidth,
 };
 
 export const Preferences = z.strictObject({
@@ -214,6 +224,7 @@ export const Preferences = z.strictObject({
   trashRetentionDays: preferenceFields.trashRetentionDays.default(30),
   activityRetention: preferenceFields.activityRetention.default(30),
   theme: preferenceFields.theme.default("system"),
+  sidebarWidth: preferenceFields.sidebarWidth.default(SidebarWidthLimits.default),
   /** Per-Agent Adopt Permissions (ADR-0007). Changed only through `settings.setAdoptPermission`. */
   adoptPermissions: AdoptPermissions.prefault({}),
   /**
@@ -978,6 +989,18 @@ export const AgentCard = z.object({
   managedMcpNotes: z.array(z.string()).default([]),
 });
 export type AgentCard = z.infer<typeof AgentCard>;
+
+/** An Agent's installed version and the latest one its maker publishes (null when unknown). */
+export const AgentVersion = z.object({
+  id: AgentId,
+  /** From the Agent's own CLI or app bundle; null when it can't be found or read. */
+  installed: z.string().nullable(),
+  /** From npm or the maker's download API; null offline or when there's no source. */
+  latest: z.string().nullable(),
+  /** True only when both are known and `latest` is newer. */
+  updateAvailable: z.boolean(),
+});
+export type AgentVersion = z.infer<typeof AgentVersion>;
 
 /**
  * Why an Inventory item is read-only: a Scan finding that can't be adopted

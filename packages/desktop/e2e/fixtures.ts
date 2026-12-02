@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CoreFile } from "@dark-matter/contracts";
-import { _electron, test as base, type ElectronApplication, expect } from "@playwright/test";
+import { _electron, test as base, type ElectronApplication, expect, type Page } from "@playwright/test";
 import electronBinary from "electron";
 
 /** This process's env without the Agents' own location overrides, so a test never finds the developer's real config. */
@@ -22,6 +22,19 @@ export interface FixtureHome {
   /** `core.json`, or null while no core has published one. */
   readCoreFile(): Promise<CoreFile | null>;
 }
+
+/** `settings.json` as the core last saved it, or null while there's none. */
+export const savedSettings = (fixtureHome: FixtureHome) =>
+  readFile(join(fixtureHome.libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null);
+
+/** Opens the Settings window from the sidebar's gear and picks its Agents section; returns the window. */
+export const openAgentsSettings = async (window: Page) => {
+  await window.getByTestId("sidebar").getByRole("link", { name: "Settings" }).click();
+  const settings = window.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Agents" }).click();
+  await expect(settings.getByTestId("agents-settings")).toBeVisible();
+  return settings;
+};
 
 export const isAlive = (pid: number) => {
   try {
@@ -79,6 +92,10 @@ export const test = base.extend<{
         DARK_MATTER_SYSTEM_ROOT: join(root, "system"),
         // Nor the real skills.sh (a test that searches passes its fake).
         DARK_MATTER_SKILLS_SH_API: "http://127.0.0.1:9",
+        // Nor npm, cursor.com or the machine's own Agent CLIs.
+        DARK_MATTER_NPM_REGISTRY: "http://127.0.0.1:9",
+        DARK_MATTER_CURSOR_API: "http://127.0.0.1:9",
+        DARK_MATTER_AGENT_BIN_PATH: join(root, "bin"),
       },
       readCoreFile: async () => {
         try {

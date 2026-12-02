@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { AgentId } from "@dark-matter/contracts";
 import { claudeDir, codexDir, opencodeDir } from "./agent-dirs";
+import type { AgentVersionSource } from "./agent-versions";
 import { claudeHistory, codexHistory, cursorHistory, opencodeHistory } from "./history";
 import {
   type AgentManagedMcp,
@@ -88,6 +89,8 @@ export interface AgentAdapter {
   mcp: AgentMcp | null;
   /** Agent-managed MCP Servers (read-only) and "Turn off everywhere" where documented (managed-mcp.ts); null with no MCP surface. */
   managedMcp: AgentManagedMcp | null;
+  /** Where its installed and latest versions come from (agent-versions.ts); null for `.agents`, which isn't a program. */
+  version: AgentVersionSource | null;
 }
 
 const claudeSkills = (env: AgentPathEnv): SkillFolder => ({
@@ -117,6 +120,7 @@ const claudeCode: AgentAdapter = {
   managed: claudeManaged,
   mcp: claudeMcp,
   managedMcp: claudeManagedMcp,
+  version: { commands: ["claude"], latest: { npm: "@anthropic-ai/claude-code" } },
 };
 
 const cursor: AgentAdapter = {
@@ -136,6 +140,8 @@ const cursor: AgentAdapter = {
   managed: cursorManaged,
   mcp: cursorMcp,
   managedMcp: cursorManagedMcp,
+  // The app's own version; Cursor's `cursor` shell command only exists once it's installed from the app.
+  version: { apps: ["Applications/Cursor.app"], commands: ["cursor"], latest: { cursor: true } },
 };
 
 const opencode: AgentAdapter = {
@@ -154,6 +160,7 @@ const opencode: AgentAdapter = {
   managed: opencodeManaged,
   mcp: opencodeMcp,
   managedMcp: opencodeManagedMcp,
+  version: { commands: ["opencode"], latest: { npm: "opencode-ai" } },
 };
 
 const codex: AgentAdapter = {
@@ -174,6 +181,7 @@ const codex: AgentAdapter = {
   managed: codexManaged,
   mcp: codexMcp,
   managedMcp: codexManagedMcp,
+  version: { commands: ["codex"], latest: { npm: "@openai/codex" } },
 };
 
 const agents: AgentAdapter = {
@@ -194,6 +202,7 @@ const agents: AgentAdapter = {
   // There is no `.agents` convention for MCP Servers (#3).
   mcp: null,
   managedMcp: null,
+  version: null,
 };
 
 /** The v1 Agents, in the order screens list them. */

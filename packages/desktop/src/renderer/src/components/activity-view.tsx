@@ -13,10 +13,10 @@ import {
   groupByDay,
   requesterLabel,
   saveJson,
-  subjectLink,
   toActivityFilter,
 } from "@/lib/activity";
 import { tildify } from "@/lib/paths";
+import { type SettingsSection, settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,31 @@ const VIEW_LIMIT = 5_000;
 export const useActivity = (filter: ActivityFilter) => {
   const trpc = useTRPC();
   return useQuery(trpc.activity.list.queryOptions({ ...filter, limit: VIEW_LIMIT }));
+};
+
+/** The Settings section an entry's settings subject is about; everything else is General's. */
+const settingsSubjectSections: Record<string, SettingsSection> = {
+  adoptPermissions: "agents",
+  agentConfigGuard: "agents",
+  "github-pat": "github",
+};
+
+/** Where an entry's subject has a page, as a router link. */
+const subjectLink = (subject: ActivitySubject) => {
+  switch (subject.kind) {
+    case "skill":
+      return { to: "/skill", search: { key: subject.id } } as const;
+    case "project":
+      return { to: "/project", search: { path: subject.id } } as const;
+    case "finding":
+      return { to: "/inbox" } as const;
+    case "settings":
+      return settingsLink(settingsSubjectSections[subject.id] ?? "general");
+    case "collection":
+      return { to: "/collection", search: { name: subject.id } } as const;
+    default:
+      return null;
+  }
 };
 
 const subjectName = (subject: ActivitySubject) => (subject.kind === "project" ? tildify(subject.id) : subject.id);
@@ -240,7 +265,7 @@ export function ExportActivityButton({ filter, name }: { filter: ActivityFilter;
 /**
  * A filtered Activity view for another page (the Skill page's Provenance tab,
  * the Project page): the timeline for `search`, its export, and a link to
- * the same view on the Activity screen.
+ * the same view in the Settings window's Activity section.
  */
 export function FilteredActivity({ search, exportName }: { search: ActivitySearch; exportName: string }) {
   const filter = toActivityFilter(search);
@@ -253,8 +278,7 @@ export function FilteredActivity({ search, exportName }: { search: ActivitySearc
         <span className="text-muted-foreground text-meta tabular-nums">{entries.length}</span>
         <div className="ml-auto flex items-center gap-2">
           <Link
-            to="/computer/activity"
-            search={search}
+            {...settingsLink("activity", search)}
             className="text-muted-foreground text-meta hover:text-foreground hover:underline"
           >
             Open in Activity

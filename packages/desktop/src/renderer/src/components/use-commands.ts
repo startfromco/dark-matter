@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { settingsLink } from "@/lib/settings";
 import { useTRPC } from "@/lib/trpc";
 import { useScan } from "./use-scan";
 
@@ -27,6 +28,19 @@ const useActionCommands = (): Command[] => {
       label: "Import from GitHub…",
       hint: "owner/repo or URL",
       run: () => void navigate({ to: "/get/github" }),
+    },
+    {
+      id: "action:settings",
+      group: "Actions",
+      label: "Open Settings",
+      run: () => void navigate(settingsLink("general")),
+    },
+    {
+      id: "action:activity",
+      group: "Actions",
+      label: "Open Activity",
+      hint: "Activity Log",
+      run: () => void navigate(settingsLink("activity")),
     },
     {
       id: "action:updates",

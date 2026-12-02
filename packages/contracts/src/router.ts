@@ -29,6 +29,7 @@ import {
   AdoptPlan,
   AgentCard,
   AgentId,
+  AgentVersion,
   AppliedCollection,
   ApplyAdoptInput,
   ApplyCollectionInput,
@@ -183,6 +184,8 @@ export interface CoreServices {
   };
   agents: {
     list(): AgentCard[];
+    /** Each Agent's installed and latest version; `.agents` has none. */
+    versions(): Promise<AgentVersion[]>;
     /** Everything the latest Scan found, grouped by owning folder (#55); empty before the first Scan. */
     inventory(): Promise<Inventory>;
     /** Every Agent-managed MCP Server the latest Scan found, off ones included (#40). */
@@ -475,6 +478,7 @@ export const createAppRouter = (services: CoreServices) => {
     }),
     agents: t.router({
       list: t.procedure.output(AgentCard.array()).query(() => services.agents.list()),
+      versions: t.procedure.output(AgentVersion.array()).query(() => services.agents.versions()),
       inventory: t.procedure.output(Inventory).query(() => services.agents.inventory()),
       managedMcp: t.procedure.output(ManagedMcpServer.array()).query(() => services.agents.managedMcp()),
     }),

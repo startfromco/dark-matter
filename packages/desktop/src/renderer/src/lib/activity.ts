@@ -1,4 +1,4 @@
-import type { ActivityClient, ActivityEntry, ActivityFilter, ActivitySubject } from "@dark-matter/contracts";
+import type { ActivityClient, ActivityEntry, ActivityFilter } from "@dark-matter/contracts";
 
 /** Human labels for Activity Log actions; unknown actions show as recorded. */
 const actionLabels: Record<string, string> = {
@@ -69,7 +69,7 @@ const actionLabels: Record<string, string> = {
 
 export const actionLabel = (action: string) => actionLabels[action] ?? action;
 
-/** The actions the Activity screen's action filter offers. */
+/** The actions the Activity section's action filter offers. */
 export const knownActions = Object.keys(actionLabels);
 
 const clientLabels: Record<ActivityEntry["client"], string> = {
@@ -115,7 +115,7 @@ export const groupByDay = (entries: ActivityEntry[], now: Date) => {
 };
 
 /**
- * The Activity screen's filters as they sit in the URL, so other pages can
+ * The Activity section's filters as they sit in the URL (under `activity`), so other pages can
  * link to a filtered view. Dates are local calendar days, `YYYY-MM-DD`.
  */
 export interface ActivitySearch {
@@ -148,6 +148,16 @@ export const parseActivitySearch = (search: Record<string, unknown>): ActivitySe
   return Object.fromEntries(Object.entries(parsed).filter(([, value]) => value !== undefined)) as ActivitySearch;
 };
 
+/** A change to the filters; `undefined` clears one. */
+export type ActivitySearchPatch = { [K in keyof ActivitySearch]?: ActivitySearch[K] | undefined };
+
+/** Filters as they go in the URL's `activity` param: unknown values dropped, and no filters at all is no param. */
+export const activitySearchParam = (search: unknown): ActivitySearch | undefined => {
+  if (typeof search !== "object" || search === null) return undefined;
+  const parsed = parseActivitySearch(search as Record<string, unknown>);
+  return Object.keys(parsed).length > 0 ? parsed : undefined;
+};
+
 /** Local midnight at the start of a `YYYY-MM-DD` day, plus `days`. */
 const localMidnight = (value: string, days = 0) => {
   const [year = 0, month = 1, date = 1] = value.split("-").map(Number);
@@ -166,24 +176,6 @@ export const toActivityFilter = (search: ActivitySearch): ActivityFilter => {
   if (search.to) filter.to = localMidnight(search.to, 1);
   if (search.q?.trim()) filter.search = search.q.trim();
   return filter;
-};
-
-/** Where an entry's subject has a page, as a router link. */
-export const subjectLink = (subject: ActivitySubject) => {
-  switch (subject.kind) {
-    case "skill":
-      return { to: "/skill", search: { key: subject.id } } as const;
-    case "project":
-      return { to: "/project", search: { path: subject.id } } as const;
-    case "finding":
-      return { to: "/inbox" } as const;
-    case "settings":
-      return { to: "/settings" } as const;
-    case "collection":
-      return { to: "/collection", search: { name: subject.id } } as const;
-    default:
-      return null;
-  }
 };
 
 /** Saves the JSON export of a filtered view through the browser's download, which Electron turns into a Save dialog. */

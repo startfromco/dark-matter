@@ -8,6 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { applyWSSHandler, type CreateWSSContextFnOptions } from "@trpc/server/adapters/ws";
 import { WebSocketServer } from "ws";
 import pkg from "../package.json" with { type: "json" };
+import { type AgentVersionOptions, agentVersionOptionsFrom } from "./agent-versions";
 import { writeFileAtomic } from "./atomic";
 import { type Clock, systemClock } from "./clock";
 import { EventBus } from "./events";
@@ -33,6 +34,8 @@ export interface StartCoreOptions {
   requestWaitMs?: number;
   /** Defaults to https://skills.sh (`DARK_MATTER_SKILLS_SH_API` for a fake); tests pass the fake. */
   skillsSh?: SkillsShOptions;
+  /** Defaults to npm, cursor.com and the CLIs on PATH (`DARK_MATTER_NPM_REGISTRY` etc. for fakes); tests pass fakes. */
+  agentVersions?: AgentVersionOptions;
 }
 
 export interface RunningCore {
@@ -59,6 +62,7 @@ export const startCore = async ({
   github,
   requestWaitMs = DEFAULT_REQUEST_WAIT_MS,
   skillsSh,
+  agentVersions,
 }: StartCoreOptions): Promise<RunningCore> => {
   const libraryHome = resolveLibraryHome(env);
   const home = env.HOME || homedir();
@@ -79,6 +83,7 @@ export const startCore = async ({
       github: github ?? githubOptionsFrom(env),
       requestWaitMs,
       skillsSh: skillsSh ?? skillsShOptionsFrom(env),
+      agentVersions: agentVersions ?? agentVersionOptionsFrom(env),
       ...(env.DARK_MATTER_SYSTEM_ROOT && { systemRoot: env.DARK_MATTER_SYSTEM_ROOT }),
       agentDirs: {
         ...(env.CLAUDE_CONFIG_DIR && { claudeConfigDir: env.CLAUDE_CONFIG_DIR }),

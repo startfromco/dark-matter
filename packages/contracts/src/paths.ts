@@ -15,6 +15,12 @@ export interface CoreEnv {
   DARK_MATTER_GITHUB_API?: string | undefined;
   /** skills.sh's base URL: e2e points the core at a fake (#31). */
   DARK_MATTER_SKILLS_SH_API?: string | undefined;
+  /** The npm registry's base URL for Agents' latest versions; e2e points it at an unroutable one. */
+  DARK_MATTER_NPM_REGISTRY?: string | undefined;
+  /** Cursor's download API base URL for its latest version; e2e points it at an unroutable one. */
+  DARK_MATTER_CURSOR_API?: string | undefined;
+  /** Folders searched for Agents' CLIs instead of PATH and the usual install folders; tests point it at fakes. */
+  DARK_MATTER_AGENT_BIN_PATH?: string | undefined;
   /** Where system-wide Agent config (`/etc`, `/Library`) is read from; `/` unless a test points it at a fixture. */
   DARK_MATTER_SYSTEM_ROOT?: string | undefined;
   /** Claude Code's config folder instead of `~/.claude` (it then keeps `.claude.json` there too). */

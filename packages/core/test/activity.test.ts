@@ -77,9 +77,11 @@ describe("the Activity Log", () => {
 
   test("lists entries newest first, across day files", async () => {
     const { home, libraryHome } = await tempHome();
+    // Two days back: inside the retention window, and in an earlier day file.
+    const olderTime = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
     const older: ActivityEntry = {
       id: "older",
-      time: "2026-11-01T08:00:00.000Z",
+      time: olderTime,
       client: "cli",
       action: "settings.updatePreferences",
       subjects: [],
@@ -87,7 +89,7 @@ describe("the Activity Log", () => {
       filesWritten: [],
     };
     await mkdir(join(libraryHome, "activity"), { recursive: true });
-    await writeFile(join(libraryHome, "activity", "2026-11-01.jsonl"), `${JSON.stringify(older)}\n`);
+    await writeFile(join(libraryHome, "activity", `${olderTime.slice(0, 10)}.jsonl`), `${JSON.stringify(older)}\n`);
     const core = await bootCore({ HOME: home, DARK_MATTER_HOME: libraryHome });
     const { trpc } = connect(core);
 

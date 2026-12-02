@@ -1,4 +1,4 @@
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { access, constants, lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 
 /** Small shared fs and JSON helpers (review #23). */
@@ -21,6 +21,17 @@ export const resolves = (path: string) =>
 export const isDirectory = (path: string) =>
   stat(path).then(
     (info) => info.isDirectory(),
+    () => false,
+  );
+
+/** Whether `path` is a file this process may run, following symlinks. */
+export const isExecutable = async (path: string) =>
+  (await stat(path).then(
+    (info) => info.isFile(),
+    () => false,
+  )) &&
+  access(path, constants.X_OK).then(
+    () => true,
     () => false,
   );
 

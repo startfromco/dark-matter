@@ -1,5 +1,4 @@
 import {
-  Activity,
   Bot,
   Download,
   Inbox,
@@ -59,7 +58,6 @@ export const navSections: NavSection[] = [
     items: [
       { label: "Agents", path: "/computer/agents", icon: Bot },
       { label: "MCP Servers", path: "/computer/mcp-servers", icon: Server },
-      { label: "Activity", path: "/computer/activity", icon: Activity },
     ],
   },
 ];
@@ -69,7 +67,6 @@ const searchText = (search: Record<string, unknown>, key: string) =>
 
 /** The breadcrumb for a path (and its search params): its section, then its own label. */
 export const breadcrumbFor = (path: string, search: Record<string, unknown> = {}): string[] => {
-  if (path === "/settings") return ["Settings"];
   if (path === "/namespace") return ["Library", searchText(search, "name")];
   if (path === "/collection") return ["Library", "Collections", searchText(search, "name")];
   if (path === "/skill") {

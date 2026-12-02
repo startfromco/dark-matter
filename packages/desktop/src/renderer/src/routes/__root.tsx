@@ -1,15 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { createRootRoute, Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { createRootRoute, Navigate, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { CommandPalette } from "@/components/command-palette";
 import { Header } from "@/components/header";
+import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { useCoreEvents } from "@/components/use-core-events";
 import { useNativeNavigation } from "@/components/use-native-navigation";
+import { parseSettingsSearch, type SettingsSection } from "@/lib/settings";
 import { applyTheme } from "@/lib/theme";
 import { useTRPC } from "@/lib/trpc";
 
-export const Route = createRootRoute({ component: AppShell });
+/** Settings and Activity were pages before they became a window (#63): the section each old path opens. */
+const formerPages: Record<string, SettingsSection> = {
+  "/settings": "general",
+  "/computer/activity": "activity",
+};
+
+export const Route = createRootRoute({
+  validateSearch: parseSettingsSearch,
+  // An old link opens the window over the Library, with the old page's Activity filters.
+  beforeLoad: ({ location }) => {
+    const section = formerPages[location.pathname];
+    if (section)
+      throw redirect({ to: "/library", search: parseSettingsSearch({ settings: section, activity: location.search }) });
+  },
+  component: AppShell,
+});
 
 /** The native macOS shell: a dark chrome (sidebar tree, breadcrumb toolbar) holding one floating content panel. */
 function AppShell() {
@@ -17,6 +34,7 @@ function AppShell() {
   useNativeNavigation();
   const trpc = useTRPC();
   const settings = useQuery(trpc.settings.get.queryOptions());
+  const search = Route.useSearch();
   const theme = settings.data?.preferences.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
@@ -33,7 +51,7 @@ function AppShell() {
     );
   return (
     <div className="flex h-full bg-chrome">
-      <Sidebar connected={connected} />
+      <Sidebar connected={connected} savedWidth={settings.data.preferences.sidebarWidth} />
       <main className="flex min-w-0 flex-1 flex-col">
         <Header />
         <div
@@ -44,6 +62,7 @@ function AppShell() {
         </div>
       </main>
       <CommandPalette />
+      <SettingsDialog section={search.settings} activity={search.activity} />
     </div>
   );
 }
