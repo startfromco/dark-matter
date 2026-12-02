@@ -26,7 +26,7 @@ const setup = async (skills: Record<string, { name?: string; description?: strin
   /** A git repo confirmed as a Project with these Agents. */
   const project = async (dir: string, agents: AgentId[]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   return { home, libraryHome, trpc, project, fixture: agentHome(home) };
@@ -252,7 +252,7 @@ describe("Project Skills as Links", () => {
     await trpc.project.removeSkill.mutate({ path: app, key: "local/pdf" });
 
     const { entries } = await trpc.activity.list.query({});
-    const ours = entries.filter((entry) => entry.action !== "project.add").reverse();
+    const ours = entries.filter((entry) => entry.action !== "project.onboard").reverse();
 
     expect(ours.map((entry) => entry.action)).toEqual([
       "project.addSkills",
@@ -287,10 +287,10 @@ describe("Project Skills as Links", () => {
     ]);
     const tree = join(home, "code/app-feature");
     execFileSync("git", ["-C", app, "worktree", "add", "-q", tree]);
-    await trpc.project.add.mutate({ path: tree, agents: ["codex"] });
+    await trpc.project.onboard.mutate({ path: tree, agents: ["codex"] });
     const plain = join(home, "notes");
     await mkdir(plain);
-    await trpc.project.add.mutate({ path: plain, agents: ["codex"] });
+    await trpc.project.onboard.mutate({ path: plain, agents: ["codex"] });
 
     await trpc.project.addSkills.mutate({
       skills: [

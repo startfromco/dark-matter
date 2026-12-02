@@ -178,7 +178,7 @@ describe("Confirming a Project", () => {
     await history.codexSession(app);
     await trpc.scan.run.mutate();
 
-    const project = await trpc.project.add.mutate({ path: app });
+    const project = await trpc.project.onboard.mutate({ path: app });
 
     expect(project).toMatchObject({
       path: app,
@@ -196,7 +196,7 @@ describe("Confirming a Project", () => {
       { path: app, name: "app", exists: true, agents: ["cursor", "codex"] },
     ]);
     expect((await trpc.activity.list.query()).entries[0]).toMatchObject({
-      action: "project.add",
+      action: "project.onboard",
       subjects: [{ kind: "project", id: app }],
       filesWritten: ["~/.dark-matter/projects.json"],
     });
@@ -209,8 +209,8 @@ describe("Confirming a Project", () => {
     const scratch = join(home, "scratch/notes");
     await mkdir(scratch, { recursive: true });
 
-    await trpc.project.add.mutate({ path: join(app, "packages/web"), agents: ["claude-code"] });
-    await trpc.project.add.mutate({ path: scratch });
+    await trpc.project.onboard.mutate({ path: join(app, "packages/web"), agents: ["claude-code"] });
+    await trpc.project.onboard.mutate({ path: scratch });
 
     expect(await trpc.project.list.query()).toEqual([
       { path: app, name: "app", exists: true, agents: ["claude-code"] },
@@ -222,7 +222,7 @@ describe("Confirming a Project", () => {
   test("Add folder… on a folder that isn't there fails with PathGone", async () => {
     const { home, trpc } = await setup();
 
-    await expect(trpc.project.add.mutate({ path: join(home, "nowhere") })).rejects.toMatchObject({
+    await expect(trpc.project.onboard.mutate({ path: join(home, "nowhere") })).rejects.toMatchObject({
       data: { tag: "PathGone" },
     });
   });
@@ -231,7 +231,7 @@ describe("Confirming a Project", () => {
     const { home, libraryHome, trpc } = await setup();
     const app = await gitRepo(home, "code/app");
     await mkdir(join(app, ".claude"));
-    const added = await trpc.project.add.mutate({ path: app });
+    const added = await trpc.project.onboard.mutate({ path: app });
     expect(added.agentOptions).toEqual([
       { id: "claude-code", name: "Claude Code", detected: true, folder: ".claude/skills" },
       { id: "cursor", name: "Cursor", detected: false, folder: ".agents/skills" },
@@ -269,7 +269,7 @@ describe("the Scan of confirmed Projects", () => {
     await fixture.skill("code/shared/lint", { name: "lint" });
     await fixture.link(join(app, ".claude/skills/lint"), "code/shared/lint");
     await fixture.skill(join(other, ".agents/skills/unseen"), { name: "unseen" });
-    await trpc.project.add.mutate({ path: app });
+    await trpc.project.onboard.mutate({ path: app });
     expect((await trpc.project.get.query({ path: app })).skills).toBeNull();
 
     await trpc.scan.run.mutate();
@@ -303,7 +303,7 @@ describe("a Project whose folder is gone", () => {
   test("is flagged, and Locate… points it at the new folder, keeping its Agents", async () => {
     const { home, libraryHome, trpc } = await setup();
     const app = await gitRepo(home, "code/app");
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code", "cursor"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code", "cursor"] });
     const moved = join(home, "work/app");
     await mkdir(join(home, "work"));
     await rename(app, moved);
@@ -332,8 +332,8 @@ describe("a Project whose folder is gone", () => {
     const { home, trpc } = await setup();
     const app = await gitRepo(home, "code/app");
     const api = await gitRepo(home, "code/api");
-    await trpc.project.add.mutate({ path: app });
-    await trpc.project.add.mutate({ path: api });
+    await trpc.project.onboard.mutate({ path: app });
+    await trpc.project.onboard.mutate({ path: api });
 
     await expect(trpc.project.locate.mutate({ path: app, newPath: api })).rejects.toMatchObject({
       data: { tag: "ProjectExists" },
@@ -343,7 +343,7 @@ describe("a Project whose folder is gone", () => {
   test("Remove forgets it and touches nothing on disk", async () => {
     const { home, libraryHome, trpc } = await setup();
     const app = await gitRepo(home, "code/app");
-    await trpc.project.add.mutate({ path: app });
+    await trpc.project.onboard.mutate({ path: app });
     await rm(app, { recursive: true });
 
     await trpc.project.remove.mutate({ path: app });
@@ -357,7 +357,7 @@ describe("projects.json hand edits", () => {
   test("an invalid edit is held and reported, and the last good Projects keep serving", async () => {
     const { home, libraryHome, trpc } = await setup();
     const app = await gitRepo(home, "code/app");
-    await trpc.project.add.mutate({ path: app, agents: ["codex"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["codex"] });
 
     await writeFile(join(libraryHome, "projects.json"), JSON.stringify({ projects: { [app]: { agents: ["vim"] } } }));
 

@@ -11,6 +11,7 @@ import { Inventory } from "@/components/inventory";
 import { plural } from "@/components/skill-list";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { useOnboard } from "@/components/use-onboard";
 import { agentName } from "@/lib/agents";
 import { tildify } from "@/lib/paths";
 import { useTRPC } from "@/lib/trpc";
@@ -309,16 +310,13 @@ function Projects() {
   // Nothing is chosen for you: every Suggested Project starts unticked.
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const chosen = list.filter((suggestion) => ticked.has(suggestion.path));
-  const add = useMutation(trpc.project.add.mutationOptions());
+  // First run stays on this step, so Onboarding doesn't open the Project.
+  const onboard = useOnboard({ open: false });
   // Onboarded Projects are part of the next Scan, so their untracked Skills reach the Inbox.
   const rescan = useMutation(trpc.scan.run.mutationOptions());
-  const busy = add.isPending || rescan.isPending;
-  const pickFolder = async () => {
-    const path = await window.darkMatter.chooseFolder("Onboard a folder as a Project");
-    if (path) add.mutate({ path });
-  };
+  const busy = onboard.isPending || rescan.isPending;
   const next = async () => {
-    for (const suggestion of chosen) await add.mutateAsync({ path: suggestion.path });
+    for (const suggestion of chosen) await onboard.mutateAsync({ path: suggestion.path });
     if (chosen.length > 0 || (onboarded.data?.length ?? 0) > 0) await rescan.mutateAsync();
     void go("setup", 0);
   };
@@ -333,7 +331,7 @@ function Projects() {
       }
     >
       <div className="flex items-center gap-3">
-        <Button variant="outline" disabled={busy} onClick={() => void pickFolder()}>
+        <Button variant="outline" disabled={busy} onClick={() => void onboard.pick()}>
           <FolderPlus />
           Onboard folder…
         </Button>
@@ -382,7 +380,7 @@ function Projects() {
           </div>
         </div>
       )}
-      {add.error && <p className="text-body text-status-warning">{add.error.message}</p>}
+      {onboard.error && <p className="text-body text-status-warning">{onboard.error.message}</p>}
     </Frame>
   );
 }

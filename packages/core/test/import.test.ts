@@ -252,7 +252,7 @@ describe("GitHub Import", () => {
       },
     };
     await writeFile(join(app, "skills-lock.json"), `${JSON.stringify(teamLock, null, 2)}\n`);
-    await trpc.project.add.mutate({ path: app, agents: ["codex"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["codex"] });
 
     const result = await trpc.project.fulfilLock.mutate({ path: app, names: ["pdf"] });
 

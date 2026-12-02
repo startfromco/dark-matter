@@ -43,7 +43,7 @@ const setup = async (keys: string[] = ["local/pdf", "local/docx"]) => {
   await allowAdoptEverywhere(trpc);
   const project = async (dir: string, agents: AgentId[] = ["claude-code"]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   return { home, libraryHome, trpc, project, fixture: agentHome(home) };

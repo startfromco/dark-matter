@@ -29,7 +29,7 @@ const setup = async (clock = fakeClock(localTime(20, 12))) => {
   /** A git repo confirmed as a Project for Claude Code and Codex. */
   const project = async (dir: string) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents: ["claude-code", "codex"] });
+    await trpc.project.onboard.mutate({ path, agents: ["claude-code", "codex"] });
     return path;
   };
   return { home, libraryHome, trpc, fixture, adopt, sourcedSkill, clock, project };

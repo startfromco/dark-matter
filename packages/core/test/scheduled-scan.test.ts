@@ -257,7 +257,7 @@ describe("the Scheduled Scan", () => {
     // Global MCP Servers can be adopted (so are news) only with the Guard off and a permission on (ADR-0007).
     await allowAdoptEverywhere(trpc);
     const app = await gitRepo(home, "code/app");
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code"] });
     await trpc.project.addSkills.mutate({ skills: [{ path: app, key: "local/pdf" }] });
     await trpc.scan.run.mutate();
     clock.set(localTime(20, 9));

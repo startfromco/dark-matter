@@ -12,7 +12,7 @@ import { type NavItem, navSections } from "@/nav";
 import { navGroupTitle, navRow } from "./nav-row";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
-import { useOnboardFolder } from "./use-onboard-folder";
+import { useOnboard } from "./use-onboard";
 import { useScan } from "./use-scan";
 import { useSidebarWidth } from "./use-sidebar-width";
 
@@ -91,7 +91,7 @@ export function Sidebar({
   const favourites = useQuery(trpc.favourites.view.queryOptions());
   const updates = useQuery(trpc.importer.updates.queryOptions());
   const { scanning, lastScanAt } = useScan();
-  const onboard = useOnboardFolder();
+  const onboard = useOnboard();
   const now = useNow();
   const [filter, setFilter] = useState("");
   const settingsOpen = useSearch({ strict: false, select: (search) => search.settings !== undefined });
@@ -169,7 +169,7 @@ export function Sidebar({
                       aria-label="Onboard a folder"
                       title="Onboard a folder…"
                       data-testid="onboard-folder"
-                      disabled={onboard.pending}
+                      disabled={onboard.isPending}
                       onClick={() => void onboard.pick()}
                       className="no-drag -mr-1.5 ml-1.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground disabled:opacity-50"
                     >

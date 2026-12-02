@@ -34,7 +34,7 @@ const setup = async (skills: Record<string, string> = { "acme/skills/pdf": "pdf"
   const { trpc } = connect(core);
   const project = async (dir: string, agents: AgentId[] = ["codex"]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   return { home, libraryHome, trpc, project, clock, fixture: agentHome(home) };

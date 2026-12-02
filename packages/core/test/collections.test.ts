@@ -24,7 +24,7 @@ const setup = async (skills: Record<string, { name?: string }> = { "local/pdf": 
   const { trpc } = connect(core);
   const project = async (dir: string, agents: AgentId[] = ["claude-code"]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   const settings = async () => JSON.parse(await readFile(join(libraryHome, "settings.json"), "utf8"));

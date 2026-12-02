@@ -313,7 +313,7 @@ export interface CoreServices {
      * Confirms a Suggested Project or adds a folder by hand: the git toplevel
      * of `path`, or `path` itself without git. Agents default to the detected ones.
      */
-    add(input: { path: string; agents?: AgentId[] | undefined }, client: ClientKind): Promise<ProjectDetail>;
+    onboard(input: { path: string; agents?: AgentId[] | undefined }, client: ClientKind): Promise<ProjectDetail>;
     dismiss(path: string, client: ClientKind): Promise<void>;
     setAgents(input: { path: string; agents: AgentId[] }, client: ClientKind): Promise<ProjectDetail>;
     /** Points a Project at the folder it moved to. */
@@ -546,10 +546,10 @@ export const createAppRouter = (services: CoreServices) => {
         .input(ProjectPath)
         .output(ProjectDetail)
         .query(({ input }) => services.project.get(input.path)),
-      add: t.procedure
+      onboard: t.procedure
         .input(ProjectPath.extend({ agents: z.array(AgentId).min(1).optional() }))
         .output(ProjectDetail)
-        .mutation(({ input, ctx }) => services.project.add(input, ctx.client)),
+        .mutation(({ input, ctx }) => services.project.onboard(input, ctx.client)),
       dismiss: t.procedure
         .input(ProjectPath)
         .mutation(({ input, ctx }) => services.project.dismiss(input.path, ctx.client)),

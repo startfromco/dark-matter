@@ -51,7 +51,7 @@ describe("the policy table (ADR-0006)", () => {
       "mcp.deleteSecret",
       "importer.setToken",
       "settings.updatePreferences",
-      "project.add",
+      "project.onboard",
       "project.setGrant",
       "requests.approve",
       "requests.deny",

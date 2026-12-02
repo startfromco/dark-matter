@@ -31,7 +31,7 @@ test("filters, searches, expands and exports Activity in Settings, and links to 
       id: "add",
       time: at(30),
       client: "app",
-      action: "project.add",
+      action: "project.onboard",
       subjects: [{ kind: "project", id: site }],
       result: "ok",
       filesWritten: ["~/.dark-matter/projects.json"],

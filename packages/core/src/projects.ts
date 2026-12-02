@@ -212,10 +212,10 @@ export const projectServices = ({
 
     get: detail,
 
-    add: async ({ path: folder, agents }, client) => {
+    onboard: async ({ path: folder, agents }, client) => {
       const root = await rootOf(folder);
       return activity.track(
-        { client, action: "project.add", subjects: [{ kind: "project", id: root.path }] },
+        { client, action: "project.onboard", subjects: [{ kind: "project", id: root.path }] },
         async (wrote) => {
           if (!(root.path in projects.value.projects)) {
             const chosen = agents ?? (await detectedAgents(root.path));

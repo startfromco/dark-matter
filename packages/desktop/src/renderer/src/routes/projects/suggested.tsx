@@ -1,6 +1,6 @@
 import type { SuggestedProject } from "@dark-matter/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { FolderPlus, FolderSearch } from "lucide-react";
 import { openList, openRow } from "@/components/list";
 import { Page } from "@/components/page";
@@ -8,7 +8,7 @@ import { PageHead } from "@/components/page-head";
 import { RowText } from "@/components/row-text";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
-import { useOnboardFolder } from "@/components/use-onboard-folder";
+import { useOnboard } from "@/components/use-onboard";
 import { useScan } from "@/components/use-scan";
 import { agentName } from "@/lib/agents";
 import { tildify } from "@/lib/paths";
@@ -21,12 +21,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 function Row({ suggestion }: { suggestion: SuggestedProject }) {
   const trpc = useTRPC();
-  const navigate = useNavigate();
-  const onboard = useMutation(
-    trpc.project.add.mutationOptions({
-      onSuccess: (project) => navigate({ to: "/project", search: { path: project.path } }),
-    }),
-  );
+  const onboard = useOnboard();
   const dismiss = useMutation(trpc.project.dismiss.mutationOptions());
   const busy = onboard.isPending || dismiss.isPending;
   return (
@@ -52,9 +47,9 @@ function Row({ suggestion }: { suggestion: SuggestedProject }) {
 
 /** Onboard folder…: any folder, including one no Agent has opened yet or one without git. */
 function OnboardFolderButton() {
-  const onboard = useOnboardFolder();
+  const onboard = useOnboard();
   return (
-    <Button size="sm" variant="outline" disabled={onboard.pending} onClick={() => void onboard.pick()}>
+    <Button size="sm" variant="outline" disabled={onboard.isPending} onClick={() => void onboard.pick()}>
       <FolderPlus />
       Onboard folder…
     </Button>

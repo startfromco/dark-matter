@@ -10,7 +10,7 @@ const actionLabels: Record<string, string> = {
   "inbox.unignore": "Restored an ignored finding",
   "drift.restore": "Restored drifted files",
   "drift.accept": "Accepted drift on disk",
-  "project.add": "Added a Project",
+  "project.onboard": "Onboarded a Project",
   "project.dismiss": "Dismissed a Suggested Project",
   "project.setAgents": "Chose a Project's Agents",
   "project.locate": "Located a moved Project",
@@ -67,7 +67,10 @@ const actionLabels: Record<string, string> = {
   "importer.repoint": "Re-pointed a Skill",
 };
 
-export const actionLabel = (action: string) => actionLabels[action] ?? action;
+/** Actions renamed since, so older Activity Log entries still read well; not offered as filters. */
+const renamedActions: Record<string, string> = { "project.add": "Onboarded a Project" };
+
+export const actionLabel = (action: string) => actionLabels[action] ?? renamedActions[action] ?? action;
 
 /** The actions the Activity section's action filter offers. */
 export const knownActions = Object.keys(actionLabels);

@@ -13,7 +13,7 @@ const seedDays = async (libraryHome: string, days: string[]) => {
       id: day,
       time: `${day}T12:00:00.000Z`,
       client: "app",
-      action: "project.add",
+      action: "project.onboard",
       subjects: [],
       result: "ok",
       filesWritten: [],
@@ -67,8 +67,8 @@ describe("Activity Log retention", () => {
     expect(files).toEqual(["2026-11-14.jsonl", "2026-11-20.jsonl", "2026-11-21.jsonl"]);
     expect((await trpc.activity.list.query()).entries.map((entry) => entry.action)).toEqual([
       "settings.updatePreferences",
-      "project.add",
-      "project.add",
+      "project.onboard",
+      "project.onboard",
     ]);
   });
 
