@@ -6,7 +6,7 @@
 
 **One place to manage every Agent Skill and MCP Server on your computer, and to decide which ones each project's coding agents actually load.**
 
-[![CI](https://github.com/cypherkunp/dark-matter/actions/workflows/ci.yml/badge.svg)](https://github.com/cypherkunp/dark-matter/actions/workflows/ci.yml)
+[![CI](https://github.com/startfromco/dark-matter/actions/workflows/ci.yml/badge.svg)](https://github.com/startfromco/dark-matter/actions/workflows/ci.yml)
 ![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
 ![Built with Electron + TypeScript](https://img.shields.io/badge/Electron%20%2B%20TypeScript-3178c6)
@@ -23,7 +23,7 @@
 ---
 
 > [!NOTE]
-> **Dark Matter is pre-alpha.** The foundation is in place and runs end to end (desktop app, headless core, typed RPC, tests, CI), but the features below under [Roadmap](#roadmap) are not built yet. The design is public and settled enough to critique. [Feedback and ideas are very welcome](https://github.com/cypherkunp/dark-matter/issues).
+> **Dark Matter is pre-alpha.** The foundation is in place and runs end to end (desktop app, headless core, typed RPC, tests, CI), but the features below under [Roadmap](#roadmap) are not built yet. The design is public and settled enough to critique. [Feedback and ideas are very welcome](https://github.com/startfromco/dark-matter/issues).
 
 ## The problem
 
@@ -77,7 +77,7 @@ Supported agents in v1: **Claude Code, Cursor, OpenCode, Codex** and the generic
 - [ ] Collections, Favourites, Scheduled Scan, Activity Log
 - [ ] `dm` CLI and the MCP shim for agent control
 
-Follow along or pick something up in [Issues](https://github.com/cypherkunp/dark-matter/issues).
+Follow along or pick something up in [Issues](https://github.com/startfromco/dark-matter/issues).
 
 ## How it's built
 
@@ -109,7 +109,7 @@ The reasoning behind each choice is written down as ADRs in [`docs/adr`](docs/ad
 You need **Node.js 24** (see [`.nvmrc`](.nvmrc)) and **pnpm 12.21 or newer**.
 
 ```sh
-git clone https://github.com/cypherkunp/dark-matter.git
+git clone https://github.com/startfromco/dark-matter.git
 cd dark-matter
 pnpm install
 pnpm dev        # builds the core, then launches the desktop app
@@ -131,7 +131,7 @@ Contributions are welcome, especially while the architecture is still taking sha
 
 1. Read the [`GLOSSARY.md`](GLOSSARY.md) first. Using the same words as the code and the docs makes everything easier.
 2. Skim the [ADRs](docs/adr) to see what has already been decided and why.
-3. Open or comment on an [issue](https://github.com/cypherkunp/dark-matter/issues) before starting anything large.
+3. Open or comment on an [issue](https://github.com/startfromco/dark-matter/issues) before starting anything large.
 4. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat(core): …`, `fix: …`, `docs: …`).
 5. Make sure `pnpm lint`, `pnpm typecheck`, `pnpm knip` and `pnpm test` pass.
 

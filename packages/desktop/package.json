@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Dark Matter desktop app",
-  "homepage": "https://github.com/cypherkunp/dark-matter",
+  "homepage": "https://github.com/startfromco/dark-matter",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

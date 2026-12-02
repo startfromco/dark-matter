@@ -2,7 +2,7 @@
 
 ![Visual reference](visual-reference.png)
 
-`visual-reference.png` is the **visual language** reference for Dark Matter v1. It's a screenshot of another product, a self-hosted CI runner dashboard. Take the **look and density** from it, not its content, branding or layout one to one. The screens and navigation come from the [App information architecture and core screens](https://github.com/cypherkunp/dark-matter/issues/15) decision.
+`visual-reference.png` is the **visual language** reference for Dark Matter v1. It's a screenshot of another product, a self-hosted CI runner dashboard. Take the **look and density** from it, not its content, branding or layout one to one. The screens and navigation come from the [App information architecture and core screens](https://github.com/startfromco/dark-matter/issues/15) decision.
 
 ## What to take
 
