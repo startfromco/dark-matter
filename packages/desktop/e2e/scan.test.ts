@@ -25,6 +25,8 @@ test("Scan now lists a Global Skill in the Inbox, with a badge", async ({ launch
 
   await window.getByTestId("sidebar").getByRole("link", { name: "Agents" }).click();
   const claude = window.getByTestId("agent-card").filter({ hasText: "Claude Code" });
-  await expect(claude).toContainText("Detected");
+  await expect(claude).toContainText("Installed");
   await expect(claude).toContainText("~/.claude/skills");
+  await expect(window.getByTestId("agent-card").filter({ hasText: "Cursor" })).toHaveCount(0);
+  await expect(window.getByTestId("agent-card").filter({ hasText: ".agents" })).toHaveCount(0);
 });
