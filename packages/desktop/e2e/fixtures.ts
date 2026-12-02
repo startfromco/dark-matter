@@ -79,6 +79,10 @@ export const test = base.extend<{
         DARK_MATTER_SYSTEM_ROOT: join(root, "system"),
         // Nor the real skills.sh (a test that searches passes its fake).
         DARK_MATTER_SKILLS_SH_API: "http://127.0.0.1:9",
+        // Nor npm, cursor.com or the machine's own Agent CLIs.
+        DARK_MATTER_NPM_REGISTRY: "http://127.0.0.1:9",
+        DARK_MATTER_CURSOR_API: "http://127.0.0.1:9",
+        DARK_MATTER_AGENT_BIN_PATH: join(root, "bin"),
       },
       readCoreFile: async () => {
         try {

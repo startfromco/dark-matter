@@ -5,6 +5,7 @@ import { type CoreConnection, CoreFile } from "@dark-matter/contracts";
 import { type CoreClient, type CoreClientOptions, createCoreClient } from "@dark-matter/contracts/client";
 import { onTestFinished } from "vitest";
 import {
+  type AgentVersionOptions,
   type Clock,
   type CoreEnv,
   type CoreNotification,
@@ -34,18 +35,27 @@ export const bootCore = async (
     github?: GitHubOptions;
     requestWaitMs?: number;
     skillsSh?: SkillsShOptions;
+    agentVersions?: AgentVersionOptions;
   } = {},
 ): Promise<RunningCore> => {
   // Never the real keychain, GitHub or `gh` login in tests (an unroutable API unless a test passes the fake),
   // nor the machine's /etc and /Library.
   const github: GitHubOptions = { api: "http://127.0.0.1:9", ghToken: async () => null, ...fakes.github };
   const skillsSh: SkillsShOptions = { api: "http://127.0.0.1:9", ...fakes.skillsSh };
+  // Nor npm, cursor.com or the machine's own Agent CLIs.
+  const agentVersions: AgentVersionOptions = {
+    npmRegistry: "http://127.0.0.1:9",
+    cursorApi: "http://127.0.0.1:9",
+    binPath: [],
+    ...fakes.agentVersions,
+  };
   const system = env.HOME ? { DARK_MATTER_SYSTEM_ROOT: join(dirname(env.HOME), "system") } : {};
   const core = await startCore({
     env: { DARK_MATTER_SECRETS: "memory", ...system, ...env },
     ...fakes,
     github,
     skillsSh,
+    agentVersions,
   });
   onTestFinished(() => core.stop());
   return core;

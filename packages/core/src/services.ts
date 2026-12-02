@@ -14,6 +14,7 @@ import {
 import type { CoreServices } from "@dark-matter/contracts/router";
 import { ActivityLog, retentionJob, type Wrote } from "./activity";
 import { Adopt } from "./adopt";
+import { type AgentVersionOptions, AgentVersions } from "./agent-versions";
 import { type AgentPathEnv, agentAdapters } from "./agents";
 import { openCache } from "./cache";
 import type { Clock } from "./clock";
@@ -72,6 +73,8 @@ export interface ServicesOptions {
   /** How long an Agent's call waits for Approve or Deny before it's told the Request is pending. */
   requestWaitMs: number;
   skillsSh: SkillsShOptions;
+  /** Where Agents' versions come from (npm, Cursor's API, the CLIs on PATH); tests pass fakes. */
+  agentVersions?: AgentVersionOptions;
 }
 
 /** Pending Requests join the Inbox and its count (#44). */
@@ -102,6 +105,7 @@ export const createServices = async ({
   secrets,
   github,
   skillsSh,
+  agentVersions = {},
   systemRoot,
   agentDirs,
   requestWaitMs,
@@ -255,6 +259,13 @@ export const createServices = async ({
   });
   const lockImporter: LockImporter | null = importer.lockImporter();
   /** skills.sh search and Get (#31); Get Imports through `importer`. */
+  const versions = new AgentVersions({
+    ...agentVersions,
+    home,
+    systemRoot: systemRoot ?? "/",
+    clock,
+    sources: agentAdapters,
+  });
   const skillsShSearch = new SkillsSh({ ...skillsSh, clock, library, importer });
   const projectSkills = new ProjectSkillService({
     writes,
@@ -533,6 +544,7 @@ export const createServices = async ({
     drift: bound(drift, "restore", "accept"),
     agents: {
       list: () => agentCards(scans.latest, env),
+      versions: () => versions.list(),
       inventory: async () => inventoryFrom(scans.latest, env, await inventoryProjects()),
       managedMcp: () => scans.latest?.managedMcpServers ?? [],
     },

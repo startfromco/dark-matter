@@ -979,6 +979,18 @@ export const AgentCard = z.object({
 });
 export type AgentCard = z.infer<typeof AgentCard>;
 
+/** An Agent's installed version and the latest one its maker publishes (null when unknown). */
+export const AgentVersion = z.object({
+  id: AgentId,
+  /** From the Agent's own CLI or app bundle; null when it can't be found or read. */
+  installed: z.string().nullable(),
+  /** From npm or the maker's download API; null offline or when there's no source. */
+  latest: z.string().nullable(),
+  /** True only when both are known and `latest` is newer. */
+  updateAvailable: z.boolean(),
+});
+export type AgentVersion = z.infer<typeof AgentVersion>;
+
 /**
  * Why an Inventory item is read-only: a Scan finding that can't be adopted
  * (ADR-0007), or a Vendored Skill, which is committed in its repo and left as it is.
