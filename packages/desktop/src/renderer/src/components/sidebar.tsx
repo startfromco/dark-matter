@@ -1,7 +1,7 @@
 import type { SidebarWidth } from "@dark-matter/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Boxes, ChevronRight, FolderGit2, Search, Settings, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronRight, FolderGit2, Plus, Search, Settings, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { settingsLink } from "@/lib/settings";
@@ -12,6 +12,7 @@ import { type NavItem, navSections } from "@/nav";
 import { navGroupTitle, navRow } from "./nav-row";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
+import { useOnboardFolder } from "./use-onboard-folder";
 import { useScan } from "./use-scan";
 import { useSidebarWidth } from "./use-sidebar-width";
 
@@ -90,6 +91,7 @@ export function Sidebar({
   const favourites = useQuery(trpc.favourites.view.queryOptions());
   const updates = useQuery(trpc.importer.updates.queryOptions());
   const { scanning, lastScanAt } = useScan();
+  const onboard = useOnboardFolder();
   const now = useNow();
   const [filter, setFilter] = useState("");
   const settingsOpen = useSearch({ strict: false, select: (search) => search.settings !== undefined });
@@ -161,6 +163,19 @@ export function Sidebar({
                 <div className={navGroupTitle}>
                   <span className="truncate">{section.title}</span>
                   {section.title in sectionCounts && <Count value={sectionCounts[section.title]} />}
+                  {section.title === "Projects" && (
+                    <button
+                      type="button"
+                      aria-label="Onboard a folder"
+                      title="Onboard a folder…"
+                      data-testid="onboard-folder"
+                      disabled={onboard.pending}
+                      onClick={() => void onboard.pick()}
+                      className="no-drag -mr-1.5 ml-1.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground disabled:opacity-50"
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                  )}
                 </div>
               )}
               {items.map((item: NavItem) => (

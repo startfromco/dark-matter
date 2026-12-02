@@ -55,17 +55,28 @@ describe("Suggested Projects", () => {
     expect((await trpc.project.suggested.query()).suggested).toEqual([
       { path: api, name: "api", git: true, agents: ["opencode", "codex"] },
       { path: app, name: "app", git: true, agents: ["claude-code", "cursor", "codex"] },
-      { path: notes, name: "notes", git: false, agents: ["cursor"] },
     ]);
   });
 
-  test("leave out $HOME, folders that are gone and the Library, and skip history they can't read", async () => {
+  test("leave out $HOME, folders without git, Agent config folders, folders that are gone and the Library, and skip history they can't read", async () => {
     const { home, libraryHome, history, trpc } = await setup();
     await gitRepo(home, ".");
     await mkdir(join(libraryHome, "skills"), { recursive: true });
-    const kept = join(home, "kept");
-    await mkdir(kept);
-    await history.claudeJson([home, join(home, "deleted"), join(libraryHome, "skills"), kept, "relative/path"]);
+    const kept = await gitRepo(home, "kept");
+    const noGit = join(home, "no-git");
+    await mkdir(noGit);
+    const agentsFolder = await gitRepo(home, ".agents");
+    const cursorFolder = await gitRepo(home, ".cursor");
+    await history.claudeJson([
+      home,
+      join(home, "deleted"),
+      join(libraryHome, "skills"),
+      kept,
+      noGit,
+      agentsFolder,
+      cursorFolder,
+      "relative/path",
+    ]);
     await mkdir(join(home, ".claude/projects/garbled"), { recursive: true });
     await writeFile(join(home, ".claude/projects/garbled/x.jsonl"), "not json at all\n");
     await mkdir(join(home, ".codex/sessions/2026"), { recursive: true });
@@ -76,7 +87,7 @@ describe("Suggested Projects", () => {
     await trpc.scan.run.mutate();
 
     expect((await trpc.project.suggested.query()).suggested).toEqual([
-      { path: kept, name: "kept", git: false, agents: ["claude-code"] },
+      { path: kept, name: "kept", git: true, agents: ["claude-code"] },
     ]);
   });
 

@@ -19,7 +19,7 @@ A coding agent product that loads Skills and MCP Servers: in v1, Claude Code, Cu
 _Avoid_: Client, assistant, harness
 
 **Project**:
-A codebase folder on disk whose Agents get their own set of Skills and MCP Servers.
+A codebase folder on disk that you Onboarded, whose Agents get their own set of Skills and MCP Servers. Dark Matter never makes a folder a Project on its own.
 _Avoid_: Workspace, repo
 
 ### Dark Matter's own concepts
@@ -121,8 +121,12 @@ A Scan that runs automatically each day at a configurable time and tells you abo
 _Avoid_: Cron, background sync
 
 **Suggested Project**:
-A folder that some Agent's history shows was worked in, which Dark Matter offers to manage. It becomes a Project only once you confirm it.
+A git repo that some Agent's history shows was worked in, which Dark Matter offers for you to Onboard. An Agent's own config folder is never one. It becomes a Project only when you Onboard it; nothing is chosen for you.
 _Avoid_: Detected project, recent workspace
+
+**Onboard**:
+To make a folder a Project, either from a Suggested Project or by picking any folder yourself. The opposite is Remove, which forgets the Project and leaves its folder alone.
+_Avoid_: Add, confirm, manage, register
 
 **Inventory**:
 Everything the latest Scan found, grouped by the folder or config that owns it with `.agents` first: Global, untracked Project, Vendored and Agent-managed Skills, and Global and Agent-managed MCP Servers, each with the Agents that see it and, when it can't be adopted, why. Shown in First run and Computer › Agents. Read-only: you act on findings from the Inbox.
@@ -149,7 +153,7 @@ A named, flat list of Library Skills and MCP Servers that you add to a Project i
 _Avoid_: Kit, bundle, preset, Namespace
 
 **First run**:
-The one-time guided flow on first launch: ask to Scan, list everything found (Skills and MCP Servers), let you tick what to Adopt, then guide you through setting up Skills for each Project.
+The one-time guided flow on first launch: ask to Scan, list everything found (Skills and MCP Servers), let you tick what to Adopt, let you Onboard the Projects you want (none chosen for you), then guide you through setting up Skills for each one.
 _Avoid_: Onboarding wizard, setup
 
 **Namespace**:

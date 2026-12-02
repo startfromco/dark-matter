@@ -62,7 +62,7 @@ const seedComputer = async (home: string) => {
   return { app, api };
 };
 
-test("the First run Scans on consent, Adopts only the Global Skills you tick, confirms Projects and sets one up", async ({
+test("the First run Scans on consent, Adopts only the Global Skills you tick, Onboards only the Projects you tick and sets one up", async ({
   launchApp,
   fixtureHome,
 }) => {
@@ -112,10 +112,12 @@ test("the First run Scans on consent, Adopts only the Global Skills you tick, co
   expect(await kind(join(libraryHome, "skills/local/pdf"))).toBe("folder");
   await window.getByRole("button", { name: "Continue" }).click();
 
-  // 5. Confirm Suggested Projects: only app; api stays Suggested.
-  await expect(window.getByRole("heading", { name: "Confirm your Projects" })).toBeVisible();
-  await window.getByTestId("first-run-project").filter({ hasText: "api" }).getByRole("checkbox").click();
-  await window.getByRole("button", { name: "Confirm 1 Project" }).click();
+  // 5. Onboard Projects: nothing is ticked for you; tick only app, and api stays Suggested.
+  await expect(window.getByRole("heading", { name: "Onboard your Projects" })).toBeVisible();
+  for (const checkbox of await window.getByTestId("first-run-project").getByRole("checkbox").all())
+    await expect(checkbox).not.toBeChecked();
+  await window.getByTestId("first-run-project").filter({ hasText: "app" }).getByRole("checkbox").click();
+  await window.getByRole("button", { name: "Onboard 1 Project" }).click();
 
   // 6. Set up app: pick Skills, Link or Copy explained.
   await expect(window.getByRole("heading", { name: "Set up app" })).toBeVisible();
@@ -195,7 +197,7 @@ test("declining the Adopt and skipping the rest leaves everything in the Inbox a
   await window.getByRole("button", { name: "Scan my computer" }).click();
   await window.getByRole("button", { name: "Continue" }).click();
   await window.getByRole("button", { name: "Keep them in the Inbox" }).click();
-  await expect(window.getByRole("heading", { name: "Confirm your Projects" })).toBeVisible();
+  await expect(window.getByRole("heading", { name: "Onboard your Projects" })).toBeVisible();
   await window.getByRole("button", { name: "Skip the rest" }).click();
   await window.getByRole("checkbox", { name: "Start at login" }).click();
   await window.getByRole("button", { name: "Open the Library" }).click();
@@ -236,7 +238,7 @@ test("the Adopt step is skipped when the Scan found no Global Skills to tick", a
   await expect(window.getByTestId("inventory")).toContainText("review");
   await window.getByRole("button", { name: "Continue" }).click();
 
-  await expect(window.getByRole("heading", { name: "Confirm your Projects" })).toBeVisible();
+  await expect(window.getByRole("heading", { name: "Onboard your Projects" })).toBeVisible();
   await expect(window.getByTestId("first-run-adopt")).toHaveCount(0);
 });
 
@@ -255,7 +257,7 @@ test("the Adopt step reached directly is skipped when the Scan found no Global S
 
   await window.evaluate(`location.hash = "#/first-run?step=adopt"`);
 
-  await expect(window.getByRole("heading", { name: "Confirm your Projects" })).toBeVisible();
+  await expect(window.getByRole("heading", { name: "Onboard your Projects" })).toBeVisible();
   await expect(window.getByTestId("first-run-adopt")).toHaveCount(0);
 });
 

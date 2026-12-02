@@ -81,7 +81,7 @@ const outcomeText: Record<CollectionCell["outcome"], string> = {
 };
 
 /**
- * The Add to Projects grid (#29): Library Skills × confirmed Projects. Each
+ * The Add to Projects grid (#29): Library Skills × Onboarded Projects. Each
  * ticked cell becomes an ordinary Project Skill, delivered as a Link or a Copy
  * (chosen per Skill; Link by default), in one go. Cells a Project already has
  * are shown ticked and fixed. Reused after a bulk Adopt, from the Skill page,
@@ -226,7 +226,7 @@ export function AddToProjectsDialog({
             </div>
           ) : projects.isPending ? null : columns.length === 0 ? (
             <p className="text-muted-foreground text-body">
-              No Projects yet. Confirm a Suggested Project or add a folder, then add Skills from its page.
+              No Projects yet. Onboard a Suggested Project or any folder, then add Skills from its page.
             </p>
           ) : (
             <div className="min-h-0 overflow-auto rounded-xl border">

@@ -1,7 +1,7 @@
 import type { AdoptOutcome, AdoptPlan, AgentId, GlobalSkill } from "@dark-matter/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
-import { TriangleAlert } from "lucide-react";
+import { FolderPlus, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AddToProjectsDialog } from "@/components/add-to-projects";
 import { ConsentError, ReadOnlyReason, TickBox, useTicked } from "@/components/adopt-consent";
@@ -21,9 +21,10 @@ type Step = (typeof steps)[number];
 /**
  * The First run (#46, decided in #18): ask to Scan, show what was found, tick
  * the Global Skills to Adopt and confirm the plan (nothing pre-selected,
- * ADR-0007; skipped when there are none), a summary, confirm Suggested
- * Projects, set each up, then Start at login. Every step can be skipped; what's
- * left waits in the Inbox, and unconfirmed Projects stay under Suggested.
+ * ADR-0007; skipped when there are none), a summary, Onboard Projects (a
+ * picked folder or ticked Suggested Projects, none ticked for you), set each
+ * up, then Start at login. Every step can be skipped; what's left waits in the
+ * Inbox, and Suggested Projects you didn't Onboard stay under Suggested.
  * The step lives in the URL; completion lives in `settings.json`.
  */
 export const Route = createFileRoute("/first-run")({
@@ -303,64 +304,82 @@ function Projects() {
   const trpc = useTRPC();
   const go = useStep();
   const suggested = useQuery(trpc.project.suggested.queryOptions());
+  const onboarded = useQuery(trpc.project.list.queryOptions());
   const list = suggested.data?.suggested ?? [];
-  const [skipped, setSkipped] = useState<Set<string>>(new Set());
-  const chosen = list.filter((suggestion) => !skipped.has(suggestion.path));
+  // Nothing is chosen for you: every Suggested Project starts unticked.
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const chosen = list.filter((suggestion) => ticked.has(suggestion.path));
   const add = useMutation(trpc.project.add.mutationOptions());
-  // Confirmed Projects are part of the next Scan, so their untracked Skills reach the Inbox.
+  // Onboarded Projects are part of the next Scan, so their untracked Skills reach the Inbox.
   const rescan = useMutation(trpc.scan.run.mutationOptions());
   const busy = add.isPending || rescan.isPending;
-  const confirm = async () => {
+  const pickFolder = async () => {
+    const path = await window.darkMatter.chooseFolder("Onboard a folder as a Project");
+    if (path) add.mutate({ path });
+  };
+  const next = async () => {
     for (const suggestion of chosen) await add.mutateAsync({ path: suggestion.path });
-    await rescan.mutateAsync();
+    if (chosen.length > 0 || (onboarded.data?.length ?? 0) > 0) await rescan.mutateAsync();
     void go("setup", 0);
   };
   return (
     <Frame
-      title="Confirm your Projects"
-      lead="Folders your Agents worked in. Dark Matter only manages the ones you confirm; the rest stay under Suggested."
+      title="Onboard your Projects"
+      lead="Pick the folders you want Dark Matter to manage. Suggestions come from git repos your Agents worked in; none are chosen for you, and the rest stay under Suggested."
       actions={
-        list.length === 0 ? (
-          <Button onClick={() => go("setup", 0)}>Continue</Button>
-        ) : (
-          <Button disabled={busy || chosen.length === 0} onClick={() => void confirm()}>
-            {busy ? "Confirming…" : `Confirm ${plural(chosen.length, "Project")}`}
-          </Button>
-        )
+        <Button disabled={busy} onClick={() => void next()}>
+          {busy ? "Onboarding…" : chosen.length > 0 ? `Onboard ${plural(chosen.length, "Project")}` : "Continue"}
+        </Button>
       }
     >
+      <div className="flex items-center gap-3">
+        <Button variant="outline" disabled={busy} onClick={() => void pickFolder()}>
+          <FolderPlus />
+          Onboard folder…
+        </Button>
+        {(onboarded.data?.length ?? 0) > 0 && (
+          <span data-testid="first-run-onboarded" className="truncate text-muted-foreground text-body">
+            Onboarded: {(onboarded.data ?? []).map((project) => project.name).join(", ")}
+          </span>
+        )}
+      </div>
       {suggested.data && list.length === 0 && (
-        <p className="text-muted-foreground text-body">No Suggested Projects. Add folders later from the sidebar.</p>
+        <p className="text-muted-foreground text-body">
+          No Suggested Projects. Onboard a folder now, or later from the + next to Projects in the sidebar.
+        </p>
       )}
       {list.length > 0 && (
-        <div className="divide-y rounded-xl border">
-          {list.map((suggestion) => (
-            <label
-              key={suggestion.path}
-              data-testid="first-run-project"
-              className="flex cursor-pointer items-center gap-3 px-4 py-3"
-            >
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={!skipped.has(suggestion.path)}
-                onChange={() =>
-                  setSkipped((current) => {
-                    const next = new Set(current);
-                    if (next.has(suggestion.path)) next.delete(suggestion.path);
-                    else next.add(suggestion.path);
-                    return next;
-                  })
-                }
-              />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-body">{suggestion.name}</span>
-                <span className="truncate font-mono text-muted-foreground text-meta">
-                  {tildify(suggestion.path)} · seen in {suggestion.agents.map((agent) => agentName(agent)).join(", ")}
-                </span>
-              </div>
-            </label>
-          ))}
+        <div className="flex flex-col gap-2">
+          <h2 className="font-medium text-meta text-muted-foreground">Suggested</h2>
+          <div className="divide-y rounded-xl border">
+            {list.map((suggestion) => (
+              <label
+                key={suggestion.path}
+                data-testid="first-run-project"
+                className="flex cursor-pointer items-center gap-3 px-4 py-3"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={ticked.has(suggestion.path)}
+                  onChange={() =>
+                    setTicked((current) => {
+                      const next = new Set(current);
+                      if (next.has(suggestion.path)) next.delete(suggestion.path);
+                      else next.add(suggestion.path);
+                      return next;
+                    })
+                  }
+                />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium text-body">{suggestion.name}</span>
+                  <span className="truncate font-mono text-muted-foreground text-meta">
+                    {tildify(suggestion.path)} · seen in {suggestion.agents.map((agent) => agentName(agent)).join(", ")}
+                  </span>
+                </div>
+              </label>
+            ))}
+          </div>
         </div>
       )}
       {add.error && <p className="text-body text-status-warning">{add.error.message}</p>}
@@ -386,7 +405,7 @@ function Setup({ at }: { at: number }) {
     return (
       <Frame
         title="No Projects to set up"
-        lead="Confirm a Suggested Project or add a folder later, then add Skills from its page."
+        lead="Onboard a Suggested Project or any folder later, then add Skills from its page."
         actions={<Button onClick={() => go("done")}>Continue</Button>}
       />
     );
@@ -474,7 +493,7 @@ function Done() {
   return (
     <Frame
       title="You're set"
-      lead="Anything left over waits in the Inbox, and Projects you didn't confirm stay under Suggested."
+      lead="Anything left over waits in the Inbox, and Projects you didn't Onboard stay under Suggested."
       actions={
         <Button disabled={save.isPending || complete.isPending} onClick={() => void finish()}>
           Open the Library
