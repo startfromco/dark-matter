@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues (cypherkunp/dark-matter), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (startfromco/dark-matter), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

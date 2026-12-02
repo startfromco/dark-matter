@@ -608,8 +608,8 @@ export const createServices = async ({
     project: {
       ...projectProcedures,
       // The new folder is watched before the call returns, so no change to it is missed.
-      add: async (input, client) => {
-        const detail = await projectProcedures.add(input, client);
+      onboard: async (input, client) => {
+        const detail = await projectProcedures.onboard(input, client);
         await liveRefresh?.sync();
         return detail;
       },

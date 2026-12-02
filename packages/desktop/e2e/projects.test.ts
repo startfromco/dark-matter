@@ -3,7 +3,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "./fixtures";
 
-test("a Suggested Project from Claude Code's history can be managed, given Agents and located after a move", async ({
+test("a Suggested Project from Claude Code's history can be Onboarded, given Agents and located after a move", async ({
   launchApp,
   fixtureHome,
 }) => {
@@ -22,7 +22,7 @@ test("a Suggested Project from Claude Code's history can be managed, given Agent
   await expect(row).toContainText("app");
   await expect(row).toContainText("Claude Code");
 
-  await row.getByRole("button", { name: "Manage" }).click();
+  await row.getByRole("button", { name: "Onboard" }).click();
 
   await expect(window.getByRole("heading", { name: "app" })).toBeVisible();
   await expect(sidebar.getByTestId("sidebar-project")).toHaveText("app");
@@ -47,4 +47,24 @@ test("a Suggested Project from Claude Code's history can be managed, given Agent
   // The first match is the page head; the Project's Activity below names the path too.
   await expect(window.getByText(/~\/work\/app|work\/app/).first()).toBeVisible();
   await expect(sidebar.getByLabel("Folder gone")).toBeHidden();
+});
+
+test("the + next to Projects Onboards a picked folder, even one no Agent suggested and without git", async ({
+  launchApp,
+  fixtureHome,
+}) => {
+  const notes = join(fixtureHome.home, "notes");
+  await mkdir(notes, { recursive: true });
+  const electronApp = await launchApp();
+  const window = await electronApp.firstWindow();
+  const sidebar = window.getByTestId("sidebar");
+  await expect(sidebar.getByTestId("sidebar-project")).toHaveCount(0);
+  await electronApp.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+  }, notes);
+
+  await sidebar.getByRole("button", { name: "Onboard a folder" }).click();
+
+  await expect(window.getByRole("heading", { name: "notes" })).toBeVisible();
+  await expect(sidebar.getByTestId("sidebar-project")).toHaveText("notes");
 });

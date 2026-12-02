@@ -26,7 +26,7 @@ const setup = async (
   /** A Project with the given Skills delivered as Links or Copies. */
   const project = async (dir: string, skills: { key: string; mode: "link" | "copy" }[]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents: ["claude-code"] });
+    await trpc.project.onboard.mutate({ path, agents: ["claude-code"] });
     await trpc.project.addSkills.mutate({ skills: skills.map((skill) => ({ path, ...skill })) });
     return path;
   };

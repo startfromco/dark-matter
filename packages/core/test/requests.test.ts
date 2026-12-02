@@ -50,7 +50,7 @@ const setup = async ({ waitMs = 50, headless = false } = {}) => {
   const agent = connectAgent(core).trpc;
   const project = async (dir: string, agents: AgentId[] = ["claude-code"]) => {
     const path = await gitRepo(home, dir);
-    await app.project.add.mutate({ path, agents });
+    await app.project.onboard.mutate({ path, agents });
     return path;
   };
   /** The Agent's change, left pending (its wait is short), and the Request's id. */
@@ -280,7 +280,7 @@ describe("Requests from a client other than the app (ADR-0006)", () => {
       agent.project.setGrant.mutate({ path, grant: true }),
       agent.mcp.setSecret.mutate({ name: "github.TOKEN", value: "x" }),
       agent.settings.updatePreferences.mutate({ startAtLogin: false }),
-      agent.project.add.mutate({ path }),
+      agent.project.onboard.mutate({ path }),
       agent.requests.approve.mutate({ id: "anything" }),
     ]) {
       expect(await failure(call)).toMatchObject({ tag: "AppOnly" });

@@ -150,7 +150,7 @@ describe("Inventory (#55)", () => {
     await fixture.skill(join(app, ".claude/skills/team"), { name: "team", description: "Team rules" });
     git(app, "add", ".claude/skills/team");
     git(app, "commit", "--quiet", "-m", "vendor team");
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code"] });
     // Not confirmed yet: a Suggested Project, from Claude Code's history.
     const web = await gitRepo(home, "code/web");
     await agentHistory(home).claudeJson([web]);

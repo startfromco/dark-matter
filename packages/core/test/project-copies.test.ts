@@ -51,7 +51,7 @@ const setup = async (
   /** A git repo confirmed as a Project with these Agents. */
   const project = async (dir: string, agents: AgentId[]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   return { home, libraryHome, trpc, project, fixture: agentHome(home) };
@@ -345,7 +345,7 @@ describe("Vendored Skills and an existing skills-lock.json", () => {
       "acme/skills/missing": { entry: { ...PDF_ENTRY, skillPath: "skills/missing/SKILL.md" } },
     });
     const app = await teamRepo(home, fixture);
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code", "codex"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code", "codex"] });
     const before = await snapshotTree(app);
 
     const repo = await trpc.project.repoSkills.query({ path: app });
@@ -371,7 +371,7 @@ describe("Vendored Skills and an existing skills-lock.json", () => {
       "acme/skills/missing": { entry: { ...PDF_ENTRY, skillPath: "skills/missing/SKILL.md" } },
     });
     const app = await teamRepo(home, fixture);
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code", "codex"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code", "codex"] });
     const pdfBefore = await snapshotTree(join(app, ".agents/skills/pdf"));
 
     const result = await trpc.project.fulfilLock.mutate({ path: app, names: ["pdf", "missing"] });
@@ -399,7 +399,7 @@ describe("Vendored Skills and an existing skills-lock.json", () => {
   test("Vendored Skills are never changed: a Link or Copy with the same name is refused as a Name Conflict", async () => {
     const { home, trpc, fixture } = await setup({ "local/houserules": {} });
     const app = await teamRepo(home, fixture);
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code", "codex"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code", "codex"] });
     const before = await snapshotTree(app);
     for (const mode of ["copy", "link"] as const)
       await expect(

@@ -53,7 +53,7 @@ const setup = async (keys: string[] = ["local/pdf"]) => {
   /** A git repo confirmed as a Project with these Agents. */
   const project = async (dir: string, agents: AgentId[]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   const drift = async () => (await trpc.inbox.list.query()).drift.flatMap((group) => group.findings);

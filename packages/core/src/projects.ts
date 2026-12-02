@@ -42,8 +42,11 @@ export const projectRoot = async (folder: string, home: string): Promise<{ path:
 
 /**
  * Suggested Projects from every Agent's history (#10): each folder that still
- * exists, at its Project root. `$HOME`, `/` and anything under `exclude` (the
- * Library) are never suggested. No crawl: only folders the history names.
+ * exists and sits in a git repo, at that repo's toplevel. `$HOME`, `/`, every
+ * Agent's own config folder, anything inside a dot-folder (Agent config,
+ * worktrees, scratch threads; #68) and anything under `exclude` (the Library)
+ * are never suggested; a folder without git can still be Onboarded by picking it.
+ * No crawl: only folders the history names.
  */
 export const suggestProjects = async (
   env: AgentPathEnv,
@@ -51,13 +54,17 @@ export const suggestProjects = async (
   exclude: readonly string[] = [],
 ): Promise<SuggestedProject[]> => {
   const found = new Map<string, SuggestedProject>();
+  const agentFolders = await Promise.all(
+    adapters.map((adapter) => adapter.configDir(env)).map((dir) => realpath(dir).catch(() => dir)),
+  );
   for (const adapter of adapters) {
     const folders = await adapter.history.projectFolders(env).catch(() => [] as string[]);
     for (const folder of new Set(folders)) {
       if (!(await isDirectory(folder))) continue;
       const root = await projectRoot(folder, env.home).catch(() => null);
-      if (!root || root.path === env.home || dirname(root.path) === root.path) continue;
-      if (exclude.some((excluded) => within(root.path, excluded))) continue;
+      if (!root?.git || root.path === env.home || dirname(root.path) === root.path) continue;
+      if (root.path.split(sep).some((segment) => segment.startsWith("."))) continue;
+      if ([...exclude, ...agentFolders].some((excluded) => within(root.path, excluded))) continue;
       const suggestion = found.get(root.path) ?? { ...root, name: basename(root.path), agents: [] };
       if (!suggestion.agents.includes(adapter.id)) suggestion.agents.push(adapter.id);
       found.set(root.path, suggestion);
@@ -205,10 +212,10 @@ export const projectServices = ({
 
     get: detail,
 
-    add: async ({ path: folder, agents }, client) => {
+    onboard: async ({ path: folder, agents }, client) => {
       const root = await rootOf(folder);
       return activity.track(
-        { client, action: "project.add", subjects: [{ kind: "project", id: root.path }] },
+        { client, action: "project.onboard", subjects: [{ kind: "project", id: root.path }] },
         async (wrote) => {
           if (!(root.path in projects.value.projects)) {
             const chosen = agents ?? (await detectedAgents(root.path));

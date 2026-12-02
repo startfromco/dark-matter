@@ -414,7 +414,7 @@ describe("Agent location overrides (review #15)", () => {
     await mkdir(join(libraryHome, "mcp"), { recursive: true });
     await writeFile(join(libraryHome, "mcp/notes.json"), JSON.stringify({ transport: "stdio", command: "notes" }));
     const app = await gitRepo(home, "code/app");
-    await trpc.project.add.mutate({ path: app, agents: ["claude-code"] });
+    await trpc.project.onboard.mutate({ path: app, agents: ["claude-code"] });
     await expect.poll(async () => (await trpc.mcp.list.query()).servers.length, { timeout: 5000 }).toBe(1);
     await trpc.project.addMcpServers.mutate({ servers: [{ path: app, name: "notes" }] });
     const state = JSON.parse(await readFile(join(claude, ".claude.json"), "utf8"));

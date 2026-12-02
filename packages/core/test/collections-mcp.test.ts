@@ -39,7 +39,7 @@ const setup = async (servers: Record<string, unknown> = { github, linear }) => {
   const { trpc } = connect(core);
   const project = async (dir: string, agents: AgentId[] = ["cursor"]) => {
     const path = await gitRepo(home, dir);
-    await trpc.project.add.mutate({ path, agents });
+    await trpc.project.onboard.mutate({ path, agents });
     return path;
   };
   const readJson = async (path: string) => JSON.parse(await readFile(path, "utf8"));

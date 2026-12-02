@@ -71,7 +71,7 @@ export const operationPolicy = {
   "mcp.setSecret": appOnly,
   "mcp.updateDefinition": appOnly,
   "mcp.deleteSecret": appOnly,
-  "project.add": appOnly,
+  "project.onboard": appOnly,
   "project.dismiss": appOnly,
   "project.setAgents": appOnly,
   "project.locate": appOnly,

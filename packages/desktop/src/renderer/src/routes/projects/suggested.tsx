@@ -1,6 +1,6 @@
 import type { SuggestedProject } from "@dark-matter/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { FolderPlus, FolderSearch } from "lucide-react";
 import { openList, openRow } from "@/components/list";
 import { Page } from "@/components/page";
@@ -8,6 +8,7 @@ import { PageHead } from "@/components/page-head";
 import { RowText } from "@/components/row-text";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
+import { useOnboard } from "@/components/use-onboard";
 import { useScan } from "@/components/use-scan";
 import { agentName } from "@/lib/agents";
 import { tildify } from "@/lib/paths";
@@ -20,14 +21,9 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 function Row({ suggestion }: { suggestion: SuggestedProject }) {
   const trpc = useTRPC();
-  const navigate = useNavigate();
-  const manage = useMutation(
-    trpc.project.add.mutationOptions({
-      onSuccess: (project) => navigate({ to: "/project", search: { path: project.path } }),
-    }),
-  );
+  const onboard = useOnboard();
   const dismiss = useMutation(trpc.project.dismiss.mutationOptions());
-  const busy = manage.isPending || dismiss.isPending;
+  const busy = onboard.isPending || dismiss.isPending;
   return (
     <div data-testid="suggested-project" className={cn("flex min-h-14 items-center gap-3 py-2.5", openRow)}>
       <StatusDot tone="warning" />
@@ -42,34 +38,20 @@ function Row({ suggestion }: { suggestion: SuggestedProject }) {
       <Button size="sm" variant="outline" disabled={busy} onClick={() => dismiss.mutate({ path: suggestion.path })}>
         Dismiss
       </Button>
-      <Button size="sm" disabled={busy} onClick={() => manage.mutate({ path: suggestion.path })}>
-        Manage
+      <Button size="sm" disabled={busy} onClick={() => onboard.mutate({ path: suggestion.path })}>
+        Onboard
       </Button>
     </div>
   );
 }
 
-/** Add folder…: a Project no Agent has opened yet (the git toplevel of the chosen folder). */
-function AddFolderButton({ variant = "outline" }: { variant?: "outline" | "default" }) {
-  const trpc = useTRPC();
-  const navigate = useNavigate();
-  const add = useMutation(
-    trpc.project.add.mutationOptions({
-      onSuccess: (project) => navigate({ to: "/project", search: { path: project.path } }),
-    }),
-  );
+/** Onboard folder…: any folder, including one no Agent has opened yet or one without git. */
+function OnboardFolderButton() {
+  const onboard = useOnboard();
   return (
-    <Button
-      size="sm"
-      variant={variant}
-      disabled={add.isPending}
-      onClick={async () => {
-        const path = await window.darkMatter.chooseFolder("Add a folder as a Project");
-        if (path) add.mutate({ path });
-      }}
-    >
+    <Button size="sm" variant="outline" disabled={onboard.isPending} onClick={() => void onboard.pick()}>
       <FolderPlus />
-      Add folder…
+      Onboard folder…
     </Button>
   );
 }
@@ -87,9 +69,9 @@ function Suggested() {
         <PageHead
           title="Suggested"
           summary={`${plural(list.length, "Suggested Project")}${dismissed ? ` · ${dismissed} dismissed` : ""}`}
-          status="From each Agent's own history. Dark Matter only manages folders you confirm."
+          status="Git repos from each Agent's own history. Dark Matter only manages the Projects you Onboard."
         />
-        <AddFolderButton />
+        <OnboardFolderButton />
       </div>
       {suggested.isPending ? null : list.length === 0 ? (
         <section
@@ -101,8 +83,8 @@ function Suggested() {
           </div>
           <h2 className="font-semibold text-heading">{lastScanAt ? "No Suggested Projects" : "No Scan yet"}</h2>
           <p className="max-w-sm text-muted-foreground text-body">
-            A Scan reads where Claude Code, Cursor, OpenCode and Codex were used and suggests those folders. Nothing on
-            your disk is crawled.
+            A Scan reads where Claude Code, Cursor, OpenCode and Codex were used and suggests those git repos. Nothing
+            on your disk is crawled. Onboard any other folder with Onboard folder….
           </p>
           <Button size="sm" variant="outline" disabled={scanning} onClick={scan}>
             {scanning ? "Scanning…" : "Scan now"}
