@@ -1,58 +1,46 @@
-import { SidebarWidth, sidebarWidthLimits } from "@dark-matter/contracts";
+import type { SidebarWidth } from "@dark-matter/contracts";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTRPC } from "@/lib/trpc";
 
-const storageKey = "dark-matter:sidebar-width";
+/** The sidebar's width and the two ways to change it: `preview` follows a drag without saving, `commit` saves. */
+export interface SidebarWidthControl {
+  width: SidebarWidth;
+  preview: (width: SidebarWidth) => void;
+  commit: (width: SidebarWidth) => void;
+}
 
-/** Clamps a width to the sidebar's limits, in whole pixels. */
-export const clampSidebarWidth = (width: number) =>
-  Math.min(sidebarWidthLimits.max, Math.max(sidebarWidthLimits.min, Math.round(width)));
-
-/** The width remembered from the last launch, a first-paint hint only: settings.json stays the truth. */
-const rememberedWidth = (): number => {
-  try {
-    const parsed = SidebarWidth.safeParse(Number(localStorage.getItem(storageKey)));
-    if (parsed.success) return parsed.data;
-  } catch {
-    // Storage can be unavailable; the saved preference applies once settings load.
-  }
-  return sidebarWidthLimits.default;
-};
-
-const remember = (width: number) => {
-  try {
-    localStorage.setItem(storageKey, String(width));
-  } catch {
-    // Only a hint; nothing to do.
-  }
-};
+/** A width shown ahead of settings.json: mid-drag, or while its saves are in flight (`saving` of them). */
+interface LocalWidth {
+  width: SidebarWidth;
+  saving: number;
+}
 
 /**
- * The sidebar's width: `preview` follows a drag without saving, `commit` saves
- * the `sidebarWidth` preference. Starts at the remembered width, then follows `saved`.
+ * The sidebar's width: the saved `sidebarWidth` preference, unless a drag or a
+ * save in flight is ahead of it. The local width wins until settings.json
+ * catches up, so a refetch landing between two arrow-key saves can't step it back.
  */
-export const useSidebarWidth = (saved: number | undefined) => {
+export const useSidebarWidth = (saved: SidebarWidth): SidebarWidthControl => {
   const trpc = useTRPC();
-  const save = useMutation(trpc.settings.updatePreferences.mutationOptions());
-  const [width, setWidth] = useState(rememberedWidth);
-
-  useEffect(() => {
-    if (saved === undefined) return;
-    setWidth(saved);
-    remember(saved);
-  }, [saved]);
-
-  const commit = (next: number) => {
-    const clamped = clampSidebarWidth(next);
-    setWidth(clamped);
-    remember(clamped);
-    save.mutate(
-      { sidebarWidth: clamped },
+  const [local, setLocal] = useState<LocalWidth | null>(null);
+  const save = useMutation(
+    trpc.settings.updatePreferences.mutationOptions({
+      onSuccess: () => setLocal((current) => current && { ...current, saving: current.saving - 1 }),
       // Back to what's saved, so the sidebar never shows a width that wasn't kept.
-      { onError: () => saved !== undefined && setWidth(saved) },
-    );
-  };
+      onError: () => setLocal(null),
+    }),
+  );
 
-  return { width, preview: (next: number) => setWidth(clampSidebarWidth(next)), commit };
+  // Nothing in flight and settings.json caught up: it is the width again.
+  if (local && local.saving === 0 && local.width === saved) setLocal(null);
+
+  return {
+    width: local?.width ?? saved,
+    preview: (width) => setLocal((current) => ({ width, saving: current?.saving ?? 0 })),
+    commit: (width) => {
+      setLocal((current) => ({ width, saving: (current?.saving ?? 0) + 1 }));
+      save.mutate({ sidebarWidth: width });
+    },
+  };
 };

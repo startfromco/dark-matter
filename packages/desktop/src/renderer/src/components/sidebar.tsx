@@ -1,3 +1,4 @@
+import type { SidebarWidth } from "@dark-matter/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Boxes, ChevronRight, FolderGit2, Search, Settings, TriangleAlert } from "lucide-react";
@@ -10,6 +11,7 @@ import { type NavItem, navSections } from "@/nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { StatusDot } from "./status-dot";
 import { useScan } from "./use-scan";
+import { useSidebarWidth } from "./use-sidebar-width";
 
 const rowClass =
   "no-drag flex h-9 min-w-0 items-center gap-3 rounded-[10px] px-2.5 font-medium text-body text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground [&>svg]:shrink-0";
@@ -67,17 +69,14 @@ const namespaceCounts = (skills: { namespace: string }[]) => {
 
 export function Sidebar({
   connected,
-  width,
-  preview,
-  commit,
+  savedWidth,
 }: {
   connected: boolean;
-  /** Set by the shell from the `sidebarWidth` preference; the edge resizes it. */
-  width: number;
-  preview: (width: number) => void;
-  commit: (width: number) => void;
+  /** The `sidebarWidth` preference, from the settings the shell has already loaded; the edge resizes it. */
+  savedWidth: SidebarWidth;
 }) {
   const trpc = useTRPC();
+  const sidebarWidth = useSidebarWidth(savedWidth);
   const library = useQuery(trpc.library.list.queryOptions());
   const problems = useQuery(trpc.ownedFiles.problems.queryOptions());
   const inbox = useQuery(trpc.inbox.list.queryOptions());
@@ -111,7 +110,7 @@ export function Sidebar({
   return (
     <aside
       className="dark relative flex shrink-0 flex-col bg-sidebar text-sidebar-foreground"
-      style={{ width }}
+      style={{ width: sidebarWidth.width }}
       data-testid="sidebar"
     >
       <div className="drag-region h-[52px] shrink-0" />
@@ -273,7 +272,7 @@ export function Sidebar({
           )}
         </Link>
       </footer>
-      <SidebarResizeHandle width={width} preview={preview} commit={commit} />
+      <SidebarResizeHandle {...sidebarWidth} />
     </aside>
   );
 }

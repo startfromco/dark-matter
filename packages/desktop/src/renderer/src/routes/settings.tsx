@@ -30,8 +30,11 @@ const themeOptions: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
-/** The preferences this form edits; the theme, sidebar width, Adopt Permissions and the Guard save on their own. */
-type FormPreferences = Required<Omit<PreferencesPatch, "theme" | "sidebarWidth">>;
+/** Preferences saved the moment they change, outside this form's Save (as are Adopt Permissions and the Guard). */
+type SelfSavingPreference = "theme" | "sidebarWidth";
+
+/** The preferences this form edits and saves together. */
+type FormPreferences = Required<Omit<PreferencesPatch, SelfSavingPreference>>;
 
 const formPreferences = ({
   scheduledScanTime,

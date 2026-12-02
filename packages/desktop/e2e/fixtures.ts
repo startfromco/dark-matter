@@ -23,6 +23,10 @@ export interface FixtureHome {
   readCoreFile(): Promise<CoreFile | null>;
 }
 
+/** `settings.json` as the core last saved it, or null while there's none. */
+export const savedSettings = (fixtureHome: FixtureHome) =>
+  readFile(join(fixtureHome.libraryHome, "settings.json"), "utf8").then(JSON.parse, () => null);
+
 export const isAlive = (pid: number) => {
   try {
     process.kill(pid, 0);

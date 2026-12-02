@@ -1,22 +1,14 @@
-import { sidebarWidthLimits } from "@dark-matter/contracts";
+import { clampSidebarWidth, SidebarWidthLimits } from "@dark-matter/contracts";
 import { useRef } from "react";
-import { clampSidebarWidth } from "./use-sidebar-width";
+import type { SidebarWidthControl } from "./use-sidebar-width";
 
-const { min, max, step } = sidebarWidthLimits;
+const { min, max, step } = SidebarWidthLimits;
 
 /**
  * The sidebar's right edge: drag to resize, double-click to reset, or focus it
  * and use the arrow keys, Home and End. A drag saves once, when it ends.
  */
-export function SidebarResizeHandle({
-  width,
-  preview,
-  commit,
-}: {
-  width: number;
-  preview: (width: number) => void;
-  commit: (width: number) => void;
-}) {
+export function SidebarResizeHandle({ width, preview, commit }: SidebarWidthControl) {
   const drag = useRef<{ startX: number; startWidth: number; width: number } | null>(null);
 
   const endDrag = () => {
@@ -52,12 +44,13 @@ export function SidebarResizeHandle({
       }}
       onPointerUp={endDrag}
       onLostPointerCapture={endDrag}
-      onDoubleClick={() => commit(sidebarWidthLimits.default)}
+      onDoubleClick={() => commit(SidebarWidthLimits.default)}
       onKeyDown={(event) => {
-        const next = { ArrowLeft: width - step, ArrowRight: width + step, Home: min, End: max }[event.key];
-        if (next === undefined) return;
+        const target = { ArrowLeft: width - step, ArrowRight: width + step, Home: min, End: max }[event.key];
+        if (target === undefined) return;
         event.preventDefault();
-        if (clampSidebarWidth(next) !== width) commit(next);
+        const next = clampSidebarWidth(target);
+        if (next !== width) commit(next);
       }}
     >
       <div className="h-full w-px bg-sidebar-border opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 [.sidebar-resizing_&]:opacity-100" />

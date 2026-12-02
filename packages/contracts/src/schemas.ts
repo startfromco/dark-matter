@@ -146,9 +146,13 @@ export const Theme = z.enum(["dark", "light", "system"]);
 export type Theme = z.infer<typeof Theme>;
 
 /** The sidebar's width in pixels: the one place its limits, default and keyboard step are defined. */
-export const sidebarWidthLimits = { min: 200, max: 400, default: 256, step: 16 } as const;
-export const SidebarWidth = z.int().min(sidebarWidthLimits.min).max(sidebarWidthLimits.max);
+export const SidebarWidthLimits = { min: 200, max: 400, default: 256, step: 16 } as const;
+export const SidebarWidth = z.int().min(SidebarWidthLimits.min).max(SidebarWidthLimits.max);
 export type SidebarWidth = z.infer<typeof SidebarWidth>;
+
+/** Any width (a drag position, a key step past an end) brought within the limits, in whole pixels. */
+export const clampSidebarWidth = (width: number): SidebarWidth =>
+  Math.min(SidebarWidthLimits.max, Math.max(SidebarWidthLimits.min, Math.round(width)));
 
 /** A v1 Agent, as Dark Matter's adapters know it. */
 export const AgentId = z.enum(["claude-code", "cursor", "opencode", "codex", "agents"]);
@@ -220,7 +224,7 @@ export const Preferences = z.strictObject({
   trashRetentionDays: preferenceFields.trashRetentionDays.default(30),
   activityRetention: preferenceFields.activityRetention.default(30),
   theme: preferenceFields.theme.default("system"),
-  sidebarWidth: preferenceFields.sidebarWidth.default(sidebarWidthLimits.default),
+  sidebarWidth: preferenceFields.sidebarWidth.default(SidebarWidthLimits.default),
   /** Per-Agent Adopt Permissions (ADR-0007). Changed only through `settings.setAdoptPermission`. */
   adoptPermissions: AdoptPermissions.prefault({}),
   /**

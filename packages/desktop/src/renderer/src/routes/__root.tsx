@@ -6,7 +6,6 @@ import { Header } from "@/components/header";
 import { Sidebar } from "@/components/sidebar";
 import { useCoreEvents } from "@/components/use-core-events";
 import { useNativeNavigation } from "@/components/use-native-navigation";
-import { useSidebarWidth } from "@/components/use-sidebar-width";
 import { applyTheme } from "@/lib/theme";
 import { useTRPC } from "@/lib/trpc";
 
@@ -22,7 +21,6 @@ function AppShell() {
   useEffect(() => {
     if (theme) applyTheme(theme);
   }, [theme]);
-  const sidebar = useSidebarWidth(settings.data?.preferences.sidebarWidth);
   const firstRunRoute = useLocation({ select: (location) => location.pathname === "/first-run" });
   // The First run (#46) comes before the Library, once: nothing renders until settings.json says whether it's done.
   if (!settings.data) return <div className="h-full bg-background" />;
@@ -35,7 +33,7 @@ function AppShell() {
     );
   return (
     <div className="flex h-full bg-chrome">
-      <Sidebar connected={connected} {...sidebar} />
+      <Sidebar connected={connected} savedWidth={settings.data.preferences.sidebarWidth} />
       <main className="flex min-w-0 flex-1 flex-col">
         <Header />
         <div
