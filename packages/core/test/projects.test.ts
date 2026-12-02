@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
 import { agentHistory, agentHome, gitRepo, snapshotTree } from "./agent-home";
@@ -58,7 +58,7 @@ describe("Suggested Projects", () => {
     ]);
   });
 
-  test("leave out $HOME, folders without git, Agent config folders, folders that are gone and the Library, and skip history they can't read", async () => {
+  test("leave out $HOME, folders without git, Agent config folders, dot-folders, folders that are gone and the Library, and skip history they can't read", async () => {
     const { home, libraryHome, history, trpc } = await setup();
     await gitRepo(home, ".");
     await mkdir(join(libraryHome, "skills"), { recursive: true });
@@ -67,6 +67,11 @@ describe("Suggested Projects", () => {
     await mkdir(noGit);
     const agentsFolder = await gitRepo(home, ".agents");
     const cursorFolder = await gitRepo(home, ".cursor");
+    const dotFolders = await Promise.all(
+      [".t3/worktrees/app", ".t3/scratch/thread", ".config/tool", join(dirname(home), ".hidden/repo")].map((dir) =>
+        gitRepo(home, dir),
+      ),
+    );
     await history.claudeJson([
       home,
       join(home, "deleted"),
@@ -75,6 +80,7 @@ describe("Suggested Projects", () => {
       noGit,
       agentsFolder,
       cursorFolder,
+      ...dotFolders,
       "relative/path",
     ]);
     await mkdir(join(home, ".claude/projects/garbled"), { recursive: true });

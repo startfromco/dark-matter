@@ -43,8 +43,9 @@ export const projectRoot = async (folder: string, home: string): Promise<{ path:
 /**
  * Suggested Projects from every Agent's history (#10): each folder that still
  * exists and sits in a git repo, at that repo's toplevel. `$HOME`, `/`, every
- * Agent's own config folder and anything under `exclude` (the Library) are
- * never suggested; a folder without git can still be Onboarded by picking it.
+ * Agent's own config folder, anything inside a dot-folder (Agent config,
+ * worktrees, scratch threads; #68) and anything under `exclude` (the Library)
+ * are never suggested; a folder without git can still be Onboarded by picking it.
  * No crawl: only folders the history names.
  */
 export const suggestProjects = async (
@@ -62,6 +63,7 @@ export const suggestProjects = async (
       if (!(await isDirectory(folder))) continue;
       const root = await projectRoot(folder, env.home).catch(() => null);
       if (!root?.git || root.path === env.home || dirname(root.path) === root.path) continue;
+      if (root.path.split(sep).some((segment) => segment.startsWith("."))) continue;
       if ([...exclude, ...agentFolders].some((excluded) => within(root.path, excluded))) continue;
       const suggestion = found.get(root.path) ?? { ...root, name: basename(root.path), agents: [] };
       if (!suggestion.agents.includes(adapter.id)) suggestion.agents.push(adapter.id);

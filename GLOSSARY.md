@@ -121,7 +121,7 @@ A Scan that runs automatically each day at a configurable time and tells you abo
 _Avoid_: Cron, background sync
 
 **Suggested Project**:
-A git repo that some Agent's history shows was worked in, which Dark Matter offers for you to Onboard. An Agent's own config folder is never one. It becomes a Project only when you Onboard it; nothing is chosen for you.
+A git repo that some Agent's history shows was worked in, which Dark Matter offers for you to Onboard. A folder inside a dot-folder (like `~/.config` or `~/.t3`) or an Agent's own config folder is never one. It becomes a Project only when you Onboard it; nothing is chosen for you.
 _Avoid_: Detected project, recent workspace
 
 **Onboard**:
