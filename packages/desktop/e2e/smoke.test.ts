@@ -7,8 +7,13 @@ test("launches, starts a core and shows the empty Library", async ({ launchApp, 
   await expect(window.getByTestId("library-empty")).toBeVisible();
   await expect(window.getByRole("heading", { name: "All Skills" })).toBeVisible();
   await expect(window.getByTestId("core-status")).toHaveText("Not scanned yet");
-  for (const section of ["Inbox", "All Skills", "Favourites", "Collections", "skills.sh", "Agents"]) {
-    await expect(window.getByTestId("sidebar").getByText(section, { exact: true })).toBeVisible();
+  const sidebar = window.getByTestId("sidebar");
+  for (const section of ["Inbox", "All Skills", "Favourites", "Collections", "Install Skills", "Agents"]) {
+    await expect(sidebar.getByText(section, { exact: true })).toBeVisible();
+  }
+  for (const row of ["From skills.sh", "From GitHub"]) {
+    await sidebar.getByRole("link", { name: row }).click();
+    await expect(window.getByRole("heading", { name: row })).toBeVisible();
   }
 
   const coreFile = await fixtureHome.readCoreFile();

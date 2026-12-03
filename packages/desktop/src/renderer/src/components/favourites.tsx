@@ -43,7 +43,7 @@ export function StarSkillButton({ skillKey, className }: { skillKey: string; cla
   );
 }
 
-/** Favourite Source: on the Namespace view and the GitHub import screen. */
+/** Favourite Source: on the Namespace view and the From GitHub screen. */
 export function StarSourceButton({ source }: { source: string }) {
   const trpc = useTRPC();
   const { isSourceStarred } = useFavourites();

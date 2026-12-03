@@ -17,7 +17,7 @@ function GitHubImportPage() {
   return (
     <Page className="gap-6">
       <PageHead
-        title="GitHub import"
+        title="From GitHub"
         summary="Import Skills from a GitHub repo into the Library, pinned to a commit and following its branch or tag."
         {...(project ? { status: `Adding to ${tildify(project)} after the Import.` } : {})}
       />

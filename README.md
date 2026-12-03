@@ -13,7 +13,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.png">
-  <img alt="The Dark Matter desktop app: a sidebar with Inbox, Library, Projects, Get Skills and Computer sections next to the All Skills page" src="docs/images/app-light.png" width="860">
+  <img alt="The Dark Matter desktop app: a sidebar with Inbox, Library, Projects, Install Skills and Computer sections next to the All Skills page" src="docs/images/app-light.png" width="860">
 </picture>
 
 <sub>The app today (a real screenshot, not a mock-up): the shell, navigation and empty Library. Scanning, adopting and importing are next.</sub>

@@ -15,7 +15,7 @@ test("Check upstream finds an update, and the Updates list applies it with a dif
   try {
     const electronApp = await launchApp();
     const window = await electronApp.firstWindow();
-    await window.getByTestId("sidebar").getByRole("link", { name: "GitHub import" }).click();
+    await window.getByTestId("sidebar").getByRole("link", { name: "From GitHub" }).click();
     await window.getByRole("textbox", { name: "GitHub Source" }).fill("acme/skills");
     await window.getByRole("button", { name: "Find Skills" }).click();
     await window.getByRole("button", { name: "Import 1 Skill" }).click();

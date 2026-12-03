@@ -35,7 +35,7 @@ function FavouritesView() {
           </div>
           <h2 className="font-semibold text-heading">Nothing starred yet</h2>
           <p className="max-w-sm text-muted-foreground text-body">
-            Star a Skill from its row or page, or a Source from its Namespace or the GitHub import screen.
+            Star a Skill from its row or page, or a Source from its Namespace or the From GitHub screen.
           </p>
         </section>
       ) : (

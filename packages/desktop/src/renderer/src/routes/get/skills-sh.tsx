@@ -26,7 +26,7 @@ function SkillsShSearchPage({ initial, project }: { initial: string; project: st
   return (
     <Page className="gap-6">
       <PageHead
-        title="skills.sh"
+        title="From skills.sh"
         summary="Search the skills.sh directory. Get Imports a Skill from its GitHub repo into the Library, pinned to a commit."
         {...(project ? { status: `Adding to ${tildify(project)} after Get.` } : {})}
       />

@@ -47,10 +47,10 @@ export const navSections: NavSection[] = [
     group: { label: "Suggested", path: "/projects/suggested" },
   },
   {
-    title: "Get Skills",
+    title: "Install Skills",
     items: [
-      { label: "skills.sh", path: "/get/skills-sh", icon: Search },
-      { label: "GitHub import", path: "/get/github", icon: Download },
+      { label: "From skills.sh", path: "/get/skills-sh", icon: Search },
+      { label: "From GitHub", path: "/get/github", icon: Download },
     ],
   },
   {

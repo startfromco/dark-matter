@@ -15,7 +15,7 @@ test("star a Source at Import and a Skill on its row; new Skills and updates sho
     const electronApp = await launchApp();
     const window = await electronApp.firstWindow();
     const sidebar = window.getByTestId("sidebar");
-    await sidebar.getByRole("link", { name: "GitHub import" }).click();
+    await sidebar.getByRole("link", { name: "From GitHub" }).click();
     await window.getByRole("textbox", { name: "GitHub Source" }).fill("acme/skills");
     await window.getByRole("button", { name: "Find Skills" }).click();
     await window.getByRole("button", { name: "Favourite this Source" }).click();
