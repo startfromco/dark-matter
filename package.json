@@ -14,7 +14,8 @@
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "knip": "knip",
-    "test": "vitest run",
+    "prepare": "git config core.hooksPath .githooks",
+    "test": "vitest run && node --test \"scripts/*.test.mjs\"",
     "test:e2e": "pnpm --filter @dark-matter/desktop test:e2e",
     "package": "pnpm build && pnpm --filter @dark-matter/desktop package"
   },
